@@ -66,14 +66,14 @@
   min-width: 0;
   height: 51px;
   padding: 0 15px;
-  border: 1px solid #b8c4d3;
-  background: white;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
   color: var(--ink);
   border-radius: 7px;
   font-size: 16px;
   letter-spacing: -.02em;
 }
-.form input::placeholder { color: #69778a; }
+.form input::placeholder { color: var(--muted); }
 .form input:focus { border-color: var(--primary); }
 .password { position: relative; }
 .password input { padding-right: 48px; }

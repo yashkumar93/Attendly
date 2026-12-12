@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams } from 'next/navigation'
 import { RegisterMark } from '@/components/ui/RegisterMark'
+import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import Image from 'next/image'
 import styles from './login.module.css'
 
@@ -83,6 +84,7 @@ function LoginFormContent() {
           </svg>
           {dateLabel}
         </div>
+        <ThemeToggle variant="surface" className="ml-auto md:ml-3" />
       </header>
       <div className={styles.spread}>
         <div className={styles.cover}>

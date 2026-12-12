@@ -1,0 +1,53 @@
+.page { padding-block: 4px 44px; min-width: 0; }
+.nav { display: flex; flex-wrap: wrap; gap: 5px 20px; margin: 20px 0 27px; border-bottom: 1px solid var(--hairline); }
+.nav a { padding: 8px 1px 11px; font-size: 15px; color: var(--muted); border-bottom: 3px solid transparent; }
+.nav a[aria-current="page"] { color: var(--primary); font-weight: 650; border-color: var(--primary); }
+.sections { display: grid; gap: 32px; min-width: 0; }
+.section { min-width: 0; }
+.section h2 { font-size: clamp(23px, 2.3vw, 33px); font-weight: 610; letter-spacing: -.045em; line-height: 1.15; }
+.section p, .notice { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 8px 0 19px; max-width: 76ch; }
+.heading { display: flex; align-items: start; gap: 14px; justify-content: space-between; }
+.cutoff { display: grid; gap: 4px; font-size: 13px; font-weight: 600; flex: none; }
+.cutoff input { width: 90px; padding: 6px 10px; background: white; border: 1px solid var(--hairline); border-radius: 5px; color: var(--ink); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 5px 0 12px; }
+.filters button, .pager button { cursor: pointer; padding: 7px 12px; font-size: 13px; font-weight: 550; border: 1px solid var(--hairline); border-radius: 5px; background: white; }
+.filters button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: white; }
+.filters button span { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.section .note { font-size: 13px; margin: 0 0 15px; }
+.scroll { max-width: 100%; overflow-x: auto; border-top: 2px solid var(--ink); }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; font-variant-numeric: tabular-nums; }
+.table th { padding: 12px 10px; font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.3; }
+.table td { padding: 11px 10px; background: var(--canvas); }
+.table td, .table th { border-bottom: 1px solid var(--hairline); }
+.table td small, .person small, .rates small, .summary small { display: block; font-size: 12px; color: var(--muted); }
+.person { display: block; min-width: 9rem; font-weight: 550; }
+.person small { font-weight: 400; }
+.pager { margin-top: 10px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; }
+.pager span { margin-right: auto; color: var(--muted); }
+.pager button:disabled { opacity: .45; cursor: default; }
+.empty, .notice { border-left: 3px solid var(--hairline); padding: 12px; }
+.notice a { color: var(--primary); text-decoration: underline; }
+.charts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; }
+.rates h3 { font-size: 17px; font-weight: 600; color: var(--ink); padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.rates li { padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.rates li > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.rates strong { font-weight: 550; }
+.track { height: 5px; background: var(--hairline); margin: 6px 0; }
+.track i { display: block; height: 100%; background: var(--primary); }
+.sequence { display: flex; flex-wrap: wrap; gap: 4px; min-width: 9rem; }
+.sequence span { white-space: nowrap; padding: 3px 6px; font-weight: 600; font-size: 12px; background: var(--info-light); color: var(--primary); border-radius: 3px; }
+.sequence [data-absent="true"] { background: var(--warning-light); color: var(--warning-foreground); }
+.summary { display: flex; flex-wrap: wrap; gap: 15px 50px; margin: 0 0 20px; }
+.summary dt { font-size: 13px; font-weight: 550; }
+.summary dd { font-size: 28px; font-weight: 600; line-height: 1.4; letter-spacing: -.04em; }
+@media (max-width: 680px) {
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin: 12px 0 22px; }
+  .nav a { font-size: 13px; }
+  .heading { flex-wrap: wrap; margin-bottom: 12px; }
+  .heading p { margin-bottom: 0; }
+  .cutoff { display: flex; align-items: center; gap: 8px; }
+  .charts { grid-template-columns: 1fr; }
+  .table { font-size: 13px; }
+  .table td, .table th { padding: 9px 7px; }
+  .table td:first-child { white-space: nowrap; }
+}

@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import type { Profile } from '@/lib/types/database'
 import { RegisterMark } from './RegisterMark'
 import { ProfileModal } from './ProfileModal'
+import { ThemeToggle } from './ThemeToggle'
 import { getStaffByEmail } from '@/lib/constants/staff'
 
 interface NavItem {
@@ -258,7 +259,10 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* User profile footer */}
+      {/* Theme toggle + User profile footer */}
+      <div className="px-3 pt-2 pb-1">
+        <ThemeToggle variant="sidebar" />
+      </div>
       <div className="px-3 py-4 border-t border-white/8">
         <div className="flex items-center gap-1.5 px-2 py-2 rounded hover:bg-white/6 transition-colors group">
           <button
@@ -323,13 +327,16 @@ export function Sidebar() {
             <span className="text-white font-semibold" style={{fontSize: '15px', letterSpacing: '-0.022em'}}>AttendEase</span>
           </div>
         </div>
-        <button
-          onClick={() => window.dispatchEvent(new CustomEvent('open-quick-mark'))}
-          className="px-3 py-1.5 rounded-full text-white font-medium transition-transform duration-150 ease-out enabled:active:scale-[0.96]"
-          style={{background: 'var(--primary)', fontSize: '13px', letterSpacing: '-0.01em'}}
-        >
-          Quick mark
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle variant="topbar" />
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent('open-quick-mark'))}
+            className="px-3 py-1.5 rounded-full text-white font-medium transition-transform duration-150 ease-out enabled:active:scale-[0.96]"
+            style={{background: 'var(--primary)', fontSize: '13px', letterSpacing: '-0.01em'}}
+          >
+            Quick mark
+          </button>
+        </div>
       </div>
 
       {/* Mobile overlay */}

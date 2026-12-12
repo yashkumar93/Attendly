@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --register-face: var(--register-font), "Segoe UI", sans-serif;
@@ -126,6 +127,62 @@
     0px 0px 0px 1px oklch(0 0 0 / 0.08),
     0px 1px 2px -1px oklch(0 0 0 / 0.08),
     0px 2px 4px 0px oklch(0 0 0 / 0.06);
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* --- Brand & Accent --- */
+  --primary:              #4f7cff;
+  --primary-focus:        #6d93ff;
+  --primary-hover:        #3b69ea;
+  --primary-active:       #3b69ea;
+  --primary-disabled:     #2d3340;
+  --primary-light:        rgba(79, 124, 255, 0.16);
+  --primary-on-dark:      #9db8ff;
+
+  /* --- Surfaces --- */
+  --canvas:               #151821;
+  --canvas-parchment:     #0d1017;
+  --surface-pearl:        #1c212d;
+  --surface-tile-1:       #1d212b;
+  --surface-tile-2:       #232834;
+  --surface-tile-3:       #181b24;
+  --surface-black:        #090c12;
+  --surface-chip:         #2a303d;
+  --surface-dark-elevated:#1e2330;
+  --surface-dark-soft:    #0d1017;
+
+  /* --- Text --- */
+  --ink:                  #f1f5f9;
+  --body:                 #e2e8f0;
+  --body-muted:           #94a3b8;
+  --ink-muted-80:         #cbd5e1;
+  --ink-muted-48:         #94a3b8;
+  --grove-mid:            #cbd5e1;
+  --grove-hover:          #2a3142;
+
+  /* --- Hairlines & Borders --- */
+  --divider-soft:         rgba(255, 255, 255, 0.08);
+  --hairline:             rgba(255, 255, 255, 0.14);
+
+  /* --- Semantic --- */
+  --success:              #34d399;
+  --success-light:        rgba(16, 185, 129, 0.16);
+  --success-foreground:   #6ee7b7;
+  --warning:              #fbbf24;
+  --warning-light:        rgba(245, 158, 11, 0.16);
+  --warning-foreground:   #fcd34d;
+  --danger:               #f87171;
+  --danger-light:         rgba(239, 68, 68, 0.16);
+  --danger-foreground:    #fca5a5;
+  --info-light:           rgba(79, 124, 255, 0.16);
+
+  /* --- Shadows --- */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow:    0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.60);
 }
 
 @theme inline {
@@ -535,6 +592,10 @@ code, pre, .font-mono {
   border: 1px solid var(--hairline);
 }
 
+:root.dark .glass {
+  background: rgba(21, 24, 33, 0.82);
+}
+
 
 /* ============================================================
    Status Badges — Apple tonal style, pill-shaped
@@ -557,8 +618,8 @@ code, pre, .font-mono {
 }
 
 .badge-present {
-  background: #edfce9;
-  color: var(--success);
+  background: var(--success-light);
+  color: var(--success-foreground);
   border: 1px solid rgba(29, 58, 47, 0.2);
 }
 
@@ -569,9 +630,18 @@ code, pre, .font-mono {
 }
 
 .badge-active {
-  background: #edfce9;
-  color: var(--success);
+  background: var(--success-light);
+  color: var(--success-foreground);
   border: 1px solid rgba(29, 58, 47, 0.18);
+}
+
+:root.dark .badge-present,
+:root.dark .badge-active {
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+:root.dark .badge-absent {
+  border-color: rgba(248, 113, 113, 0.28);
 }
 
 .badge-inactive {
@@ -680,6 +750,10 @@ code, pre, .font-mono {
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
   outline: none;
   height: 44px;
+}
+
+:root.dark .input {
+  border-color: var(--hairline);
 }
 
 .input-search {
@@ -806,6 +880,8 @@ code, pre, .font-mono {
   letter-spacing: -0.224px;
 }
 .btn-dark-utility:hover:not(:disabled) { background-color: #333333; }
+:root.dark .btn-dark-utility { color: var(--canvas-parchment); }
+:root.dark .btn-dark-utility:hover:not(:disabled) { background-color: #e2e8f0; }
 
 .btn-danger {
   background-color: var(--danger);
