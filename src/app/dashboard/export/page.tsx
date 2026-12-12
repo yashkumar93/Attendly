@@ -235,10 +235,7 @@ export default function ExportPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-hairline">
         <div>
-          <p className="text-xs font-medium text-muted mb-2">
-            Data synchronization
-          </p>
-          <h1 className="text-[28px] font-semibold text-ink tracking-tight leading-tight text-balance">
+          <h1 className="register-heading">
             Export attendance
           </h1>
           <p className="text-muted text-sm mt-1 max-w-prose text-pretty">
@@ -335,7 +332,7 @@ export default function ExportPage() {
                   ) : rangeperiods.length === 0 && !rangePeriodLoading ? (
                     <p className="text-[11px] text-muted mt-1">No periods found in this date range.</p>
                   ) : rangePeriodId ? (
-                    <p className="text-[11px] text-[#0066cc] mt-1.5 flex items-center gap-1 font-medium">
+                    <p className="text-[11px] text-primary mt-1.5 flex items-center gap-1 font-medium">
                       <span>✓</span>
                       <span>Matrix format: Student rows × date columns with Present/Absent counts &amp; % rate.</span>
                     </p>
@@ -445,7 +442,7 @@ export default function ExportPage() {
           {/* Bulk export info callout */}
           {((scopeType === 'single_date' && !periodId) || (scopeType === 'date_range' && !rangePeriodId)) && (
             <div className="rounded-lg border border-hairline bg-surface-soft p-4 text-xs text-muted leading-relaxed flex items-start gap-2.5">
-              <svg className="w-4 h-4 text-[#0066cc] mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <svg className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 6.878V6a2.25 2.25 0 012.25-2.25h7.5A2.25 2.25 0 0118 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 9v.878m13.5-3A2.25 2.25 0 0119.5 9v.878m0 0a2.246 2.246 0 00-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0121 12v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6c0-1.007.662-1.862 1.574-2.147" />
               </svg>
               <div>
@@ -456,7 +453,7 @@ export default function ExportPage() {
 
           {/* Info callout */}
           <div className="rounded-lg border border-hairline bg-surface-soft p-4 text-xs text-muted leading-relaxed flex items-start gap-2.5">
-            <svg className="w-4 h-4 text-[#0066cc] mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+            <svg className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
             </svg>
             <div>

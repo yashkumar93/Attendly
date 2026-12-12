@@ -131,10 +131,7 @@ function InstructorAttendanceContent() {
     <div className="animate-fade-in space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-hairline">
         <div>
-          <p className="text-xs font-medium text-muted mb-2">
-            Verification & records
-          </p>
-          <h1 className="text-[28px] font-semibold text-ink tracking-tight leading-tight text-balance">
+          <h1 className="register-heading">
             Attendance overview
           </h1>
           <p className="text-muted text-sm mt-1 max-w-prose text-pretty">

@@ -4,7 +4,7 @@
 import { useState, useRef, useEffect, useTransition, useMemo, useCallback } from 'react'
 import { processChatMessage, type ChatResponse } from '@/app/actions/chatbot'
 import { type ChatSession, type MenuOption, type PeriodListItem, type ClassOption, type ConfirmationData, IDLE_TIMEOUT_MS, createFreshSession } from '@/lib/types/chatbot-types'
-import { AnthropicSpikeMark } from './AnthropicSpikeMark'
+import { RegisterMark } from './RegisterMark'
 
 interface ChatMessage {
   id: string
@@ -215,7 +215,7 @@ export function ChatPanel({ onClose, userRole }: { onClose: () => void; userRole
       <div className="chat-panel-header">
         <div className="flex items-center gap-2.5">
           <div className="chat-panel-icon">
-            <AnthropicSpikeMark className="w-4 h-4 text-primary" />
+            <RegisterMark className="w-4 h-4 text-primary" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-white tracking-tight">AttendEase Assistant</h3>
@@ -255,7 +255,7 @@ export function ChatPanel({ onClose, userRole }: { onClose: () => void; userRole
           <div key={msg.id} className={`chat-message ${msg.role === 'user' ? 'chat-message-user' : 'chat-message-bot'}`}>
             {msg.role === 'bot' && (
               <div className="chat-avatar-bot">
-                <AnthropicSpikeMark className="w-3.5 h-3.5 text-primary" />
+                <RegisterMark className="w-3.5 h-3.5 text-primary" />
               </div>
             )}
             <div className={`chat-bubble ${
@@ -421,7 +421,7 @@ export function ChatPanel({ onClose, userRole }: { onClose: () => void; userRole
         {isPending && (
           <div className="chat-message chat-message-bot">
             <div className="chat-avatar-bot">
-              <AnthropicSpikeMark className="w-3.5 h-3.5 text-primary" />
+              <RegisterMark className="w-3.5 h-3.5 text-primary" />
             </div>
             <div className="chat-bubble chat-bubble-bot">
               <div className="chat-typing">

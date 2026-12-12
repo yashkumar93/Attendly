@@ -1,6 +1,6 @@
 import React from 'react'
 
-interface AnthropicSpikeMarkProps {
+interface RegisterMarkProps {
   className?: string
   color?: string
   size?: number
@@ -10,11 +10,11 @@ interface AnthropicSpikeMarkProps {
  * Institutional attendance register mark — a bespoke roll-call ledger glyph
  * with ruled register lines and verified checkmark.
  */
-export function AnthropicSpikeMark({
+export function RegisterMark({
   className = 'w-4 h-4',
   color = 'currentColor',
   size,
-}: AnthropicSpikeMarkProps) {
+}: RegisterMarkProps) {
   return (
     <svg
       viewBox="0 0 24 24"

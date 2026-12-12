@@ -3,7 +3,9 @@
 import { useState, Suspense } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams } from 'next/navigation'
-import { AnthropicSpikeMark } from '@/components/ui/AnthropicSpikeMark'
+import { RegisterMark } from '@/components/ui/RegisterMark'
+import Image from 'next/image'
+import styles from './login.module.css'
 
 function TimeoutNotification() {
   const searchParams = useSearchParams()
@@ -30,6 +32,7 @@ function LoginFormContent() {
   const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
@@ -61,129 +64,78 @@ function LoginFormContent() {
     }
   }
 
+  const date = new Date()
+  const dateLabel = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata',
+  }).format(date)
+
   return (
-    <div className="min-h-[100dvh] flex" style={{fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"}}>
-      {/* Left accent column — Apple dark canvas */}
-      <div className="hidden lg:flex w-80 xl:w-96 flex-col justify-between p-10 flex-shrink-0" style={{background: '#000000', borderRight: '1px solid rgba(255,255,255,0.08)'}}>
-        <div>
-          <div className="flex items-center gap-3 mb-20">
-            <div className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0" style={{background: 'rgba(0,102,204,0.2)', border: '1px solid rgba(0,102,204,0.4)'}}>
-              <AnthropicSpikeMark className="w-3.5 h-3.5 text-white" />
-            </div>
-            <span className="text-white text-[15px] font-semibold tracking-[-0.022em]">AttendEase</span>
-          </div>
-          <p className="text-white text-3xl font-semibold leading-[1.15] tracking-[-0.015em] text-balance max-w-[260px]">
-            Academic attendance, simply managed.
-          </p>
-          <p className="text-[#a1a1a6] text-[15px] mt-4 leading-relaxed tracking-[-0.016em] text-pretty">
-            Roster verification, period scheduling, and attendance export in one institutional register.
-          </p>
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.brand}>
+          <span className={styles.mark}><RegisterMark className="size-6" /></span>
+          AttendEase
         </div>
-        <p className="text-[#7a7a7a] text-[11px] font-medium tracking-[0.08em] uppercase">
-          Authorized personnel only
-        </p>
-      </div>
-
-      {/* Right sign-in panel */}
-      <div className="flex-1 flex items-center justify-center p-6" style={{background: '#f5f5f7'}}>
-        <div className="w-full max-w-sm animate-fade-in-up bg-white p-8 sm:p-10 rounded-[18px] border border-[#e0e0e0]">
-          {/* Mobile-only brand mark */}
-          <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-6 h-6 rounded flex items-center justify-center" style={{background: 'rgba(0,102,204,0.2)'}}>
-              <AnthropicSpikeMark className="w-3 h-3 text-[#0066cc]" />
-            </div>
-            <span className="text-[#1d1d1f] text-[15px] font-semibold tracking-[-0.022em]">AttendEase</span>
+        <span className={styles.portal}>Staff portal</span>
+        <div className={styles.date}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7.5 3v4m9-4v4M3 10h18" />
+          </svg>
+          {dateLabel}
+        </div>
+      </header>
+      <div className={styles.spread}>
+        <div className={styles.cover}>
+          <Image src="/attendance-register.webp" fill preload sizes="(max-width: 720px) 100vw, 50vw" alt="" className={styles.photo} />
+          <div className={styles.coverCopy}>
+            <h2>The attendance<br />register.</h2>
+            <p>Class schedules, roll calls, and reports<br className={styles.break} /> in one place.</p>
           </div>
-
-          <h1 className="text-[#1d1d1f] text-[28px] font-semibold tracking-[-0.015em] mb-1 text-balance">Sign in</h1>
-          <p className="text-[#7a7a7a] text-[14px] mb-7 tracking-[-0.016em] text-pretty">Enter your institutional credentials to continue.</p>
-
-          {/* Timeout notification */}
-          <Suspense fallback={null}>
+        </div>
+        <section className={styles.signIn} aria-labelledby="sign-in-title">
+          <div className={styles.formColumn}>
+            <h1 id="sign-in-title">Welcome back.</h1>
+            <p className={styles.intro}>Sign in to your staff account to open the register.</p>
             <TimeoutNotification />
-          </Suspense>
-
-          {/* Error notification */}
-          {error && (
-            <div
-              id="login-error-message"
-              role="alert"
-              aria-live="assertive"
-              className="mb-5 px-3.5 py-2.5 rounded-lg bg-[#fff0f0] border border-[#b30000]/20 text-[#b30000] text-sm animate-fade-in flex items-start gap-2.5"
-            >
-              <svg className="w-4 h-4 flex-shrink-0 text-[#b30000] mt-0.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-              </svg>
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Login form */}
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#1d1d1f] mb-1.5">
-                Email address
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@school.edu"
-                required
-                aria-invalid={!!error}
-                aria-describedby={error ? "login-error-message" : undefined}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm rounded-lg border border-[#e0e0e0] bg-white text-[#1d1d1f] focus:outline-none focus:border-[#0071e3] focus:ring-2 focus:ring-[#0071e3]/20 transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-[#a1a1a6]"
-                autoComplete="email"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#1d1d1f] mb-1.5">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                aria-invalid={!!error}
-                aria-describedby={error ? "login-error-message" : undefined}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm rounded-lg border border-[#e0e0e0] bg-white text-[#1d1d1f] focus:outline-none focus:border-[#0071e3] focus:ring-2 focus:ring-[#0071e3]/20 transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-[#a1a1a6]"
-                autoComplete="current-password"
-              />
-            </div>
-
-            <div className="pt-3">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-2.5 px-5 rounded-full font-normal text-[17px] text-white flex items-center justify-center transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] disabled:opacity-50"
-                style={{background: '#0066cc'}}
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            {error && <p role="alert" id="login-error-message" className={styles.error}>{error}</p>}
+            <form onSubmit={handleLogin} className={styles.form}>
+              <div>
+                <label htmlFor="email">Email address</label>
+                <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)}
+                  placeholder="you@institution.edu" autoComplete="username" required
+                  aria-invalid={!!error} aria-describedby={error ? 'login-error-message' : undefined} />
+              </div>
+              <div>
+                <label htmlFor="password">Password</label>
+                <div className={styles.password}>
+                  <input id="password" type={showPassword ? 'text' : 'password'} value={password}
+                    onChange={e => setPassword(e.target.value)} placeholder="Enter your password"
+                    autoComplete="current-password" required aria-invalid={!!error}
+                    aria-describedby={error ? 'login-error-message' : undefined} />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                      <path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="2.8" />
+                      {showPassword && <path d="m3 3 18 18" />}
                     </svg>
-                    Signing in…
-                  </span>
-                ) : (
-                  'Sign in'
-                )}
+                  </button>
+                </div>
+              </div>
+              <button className={styles.submit} type="submit" disabled={loading}>
+                {loading ? 'Signing in…' : 'Sign in'}
               </button>
-            </div>
-          </form>
-
-          <p className="text-center text-xs text-[#7a7a7a] mt-7 tracking-[-0.12px]">
-            Contact the administrator for institutional login credentials
-          </p>
-        </div>
+            </form>
+            <aside className={styles.help}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" /><path d="M9.5 9.2a2.6 2.6 0 0 1 5.1.7c0 2-2.6 2.1-2.6 4.1m0 2v1" />
+              </svg>
+              <div><strong>Need access?</strong><p>Contact your institution’s administrator for an account.</p></div>
+            </aside>
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
   )
 }
 

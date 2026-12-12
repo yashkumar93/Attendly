@@ -148,16 +148,13 @@ export default function AuditTrailPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-hairline">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-              Governance & Verification
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#f0f6ff] text-[#0066cc] border border-[#0066cc]/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0066cc] animate-pulse" />
-              Live Sync Active
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-info-light text-primary border border-primary/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              Live updates
             </span>
           </div>
-          <h1 className="text-[28px] font-semibold text-ink tracking-tight leading-tight text-balance">
-            Audit Trail
+          <h1 className="register-heading">
+            Audit trail
           </h1>
           <p className="text-muted text-sm mt-1 max-w-prose text-pretty">
             Real-time record of remarks, status updates, and attendance logs across all classes and faculty
@@ -194,7 +191,7 @@ export default function AuditTrailPage() {
         </div>
         <div className="card p-4">
           <p className="text-xs font-medium text-muted">Remarks Logged</p>
-          <p className="font-mono text-2xl font-semibold text-[#0066cc] mt-1 tabular-nums">{totalRemarks}</p>
+          <p className="font-mono text-2xl font-semibold text-primary mt-1 tabular-nums">{totalRemarks}</p>
           <p className="text-[11px] text-muted mt-0.5">With remarks from faculty</p>
         </div>
         <div className="card p-4">

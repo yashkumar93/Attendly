@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Profile } from '@/lib/types/database'
-import { AnthropicSpikeMark } from './AnthropicSpikeMark'
+import { RegisterMark } from './RegisterMark'
 import { ProfileModal } from './ProfileModal'
 import { getStaffByEmail } from '@/lib/constants/staff'
 
@@ -204,19 +204,18 @@ export function Sidebar() {
 
   const sidebarContent = (
     <>
-      {/* Brand header */}
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-white/8">
-        <div className="w-6 h-6 rounded flex items-center justify-center flex-shrink-0" style={{background: 'rgba(0,102,204,0.2)', border: '1px solid rgba(0,102,204,0.35)'}}>
-          <AnthropicSpikeMark className="w-3 h-3 text-white" />
+      <div className="flex items-center gap-3 px-5 py-6 border-b border-white/15">
+        <div className="size-9 rounded-lg bg-white text-primary grid place-items-center">
+          <RegisterMark className="size-6" />
         </div>
-        <div className="min-w-0">
-          <p className="text-white font-semibold leading-tight" style={{fontSize: '15px', letterSpacing: '-0.022em'}}>AttendEase</p>
-          <p style={{color: 'rgba(255,255,255,0.4)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase'}}>Attendance Register</p>
+        <div>
+          <p className="text-white text-xl font-semibold tracking-tight">AttendEase</p>
+          <p className="text-blue-100 text-xs">Staff portal</p>
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto overscroll-contain" aria-label="Main Navigation">
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto overscroll-contain" aria-label="Main Navigation">
         {filteredNavItems.map((item) => {
           if (item.href === '#quick-mark') {
             return (
@@ -227,13 +226,10 @@ export function Sidebar() {
                   window.dispatchEvent(new CustomEvent('open-quick-mark'))
                 }}
                 className="flex items-center gap-3 px-3 py-2 rounded w-full text-left transition-colors duration-120"
-                style={{color: 'rgba(255,255,255,0.55)', fontSize: '12px', letterSpacing: '-0.01em'}}
+                style={{color: 'rgba(255,255,255,0.85)', fontSize: '13px', letterSpacing: '-0.01em'}}
               >
                 {item.icon}
                 {item.label}
-                <div className="ms-auto">
-                  <span style={{fontSize: '10px', padding: '2px 7px', borderRadius: '9999px', background: 'rgba(0,102,204,0.2)', color: '#2997ff', fontWeight: 600, letterSpacing: '0.08em'}}>Quick</span>
-                </div>
               </button>
             )
           }
@@ -249,11 +245,11 @@ export function Sidebar() {
                   ? 'bg-white/10'
                   : 'hover:bg-white/6'
               }`}
-              style={{color: active ? '#ffffff' : 'rgba(255,255,255,0.55)', fontSize: '12px', letterSpacing: '-0.01em'}}
+              style={{color: active ? '#ffffff' : 'rgba(255,255,255,0.85)', fontSize: '13px', letterSpacing: '-0.01em'}}
             >
               {/* Action Blue active indicator */}
               {active && (
-                <span className="absolute inset-y-1 start-0 w-0.5 rounded-e" style={{background: '#0066cc'}} />
+                <span className="absolute inset-y-1 start-0 w-0.5 rounded-e" style={{background: 'var(--pencil)'}} />
               )}
               {item.icon}
               {item.label}
@@ -275,14 +271,14 @@ export function Sidebar() {
             title="View staff profile"
             aria-label="View staff profile"
           >
-            <div className="w-7 h-7 rounded flex items-center justify-center text-white text-xs font-semibold flex-shrink-0 transition-colors" style={{background: 'rgba(0,102,204,0.2)', border: '1px solid rgba(0,102,204,0.35)'}}>
+            <div className="w-7 h-7 rounded flex items-center justify-center text-white text-xs font-semibold flex-shrink-0 transition-colors" style={{background: 'rgba(255,255,255,0.13)', border: '1px solid rgba(255,255,255,0.23)'}}>
               {displayInitials}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-white font-medium truncate leading-tight" style={{fontSize: '13px', letterSpacing: '-0.01em'}}>
                 {displayName}
               </p>
-              <p className="truncate leading-tight mt-0.5" style={{fontSize: '11px', color: 'rgba(255,255,255,0.4)'}} title={displayPost}>
+              <p className="truncate leading-tight mt-0.5" style={{fontSize: '11px', color: 'rgba(255,255,255,0.74)'}} title={displayPost}>
                 {displayPost}
               </p>
             </div>
@@ -290,7 +286,7 @@ export function Sidebar() {
           <button
             onClick={handleLogout}
             className="p-1.5 rounded transition-colors flex-shrink-0"
-            style={{color: 'rgba(255,255,255,0.35)'}}
+            style={{color: 'rgba(255,255,255,0.74)'}}
             title="Sign out"
             aria-label="Sign out"
           >
@@ -306,12 +302,12 @@ export function Sidebar() {
   return (
     <>
       {/* Mobile top bar — Apple global-nav, 44px + safe-area */}
-      <div className="lg:hidden fixed top-0 inset-x-0 z-30 h-[calc(44px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] border-b border-white/8 flex items-center justify-between px-4" style={{background: '#000000'}}>
+      <div className="lg:hidden fixed top-0 inset-x-0 z-30 h-[calc(44px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] border-b border-white/8 flex items-center justify-between px-4" style={{background: 'var(--sidebar-bg)'}}>
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileOpen(true)}
             className="p-1.5 rounded transition-colors"
-            style={{color: 'rgba(255,255,255,0.6)'}}
+            style={{color: 'rgba(255,255,255,0.9)'}}
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
             aria-controls="sidebar-drawer"
@@ -321,8 +317,8 @@ export function Sidebar() {
             </svg>
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded flex items-center justify-center" style={{background: 'rgba(0,102,204,0.2)'}}>
-              <AnthropicSpikeMark className="w-2.5 h-2.5 text-white" />
+            <div className="w-5 h-5 rounded flex items-center justify-center" style={{background: 'rgba(255,255,255,0.13)'}}>
+              <RegisterMark className="w-2.5 h-2.5 text-white" />
             </div>
             <span className="text-white font-semibold" style={{fontSize: '15px', letterSpacing: '-0.022em'}}>AttendEase</span>
           </div>
@@ -330,7 +326,7 @@ export function Sidebar() {
         <button
           onClick={() => window.dispatchEvent(new CustomEvent('open-quick-mark'))}
           className="px-3 py-1.5 rounded-full text-white font-medium transition-transform duration-150 ease-out enabled:active:scale-[0.96]"
-          style={{background: '#0066cc', fontSize: '12px', letterSpacing: '-0.01em'}}
+          style={{background: 'var(--primary)', fontSize: '13px', letterSpacing: '-0.01em'}}
         >
           Quick mark
         </button>
@@ -350,10 +346,10 @@ export function Sidebar() {
         id="sidebar-drawer"
         aria-label="Sidebar Navigation"
         inert={isMobileScreen && !mobileOpen ? true : undefined}
-        className={`fixed lg:static inset-y-0 start-0 z-40 w-60 border-e border-white/8 flex flex-col transition-transform duration-300 ${
+        className={`fixed lg:static inset-y-0 start-0 z-40 w-60 shrink-0 border-e border-white/8 flex flex-col transition-transform duration-300 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0'
         }`}
-        style={{background: '#000000'}}
+        style={{background: 'var(--sidebar-bg)'}}
       >
         {sidebarContent}
       </aside>

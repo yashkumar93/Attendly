@@ -110,7 +110,7 @@ function WheelPageInner() {
 
   if (phase === 'loading') {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#f5f5f7]">
+      <div className="flex items-center justify-center min-h-screen bg-canvas-parchment">
         <div className="text-center space-y-3">
           <div className="inline-block w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-muted">Loading wheel data…</p>
@@ -121,7 +121,7 @@ function WheelPageInner() {
 
   if (phase === 'error') {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#f5f5f7] p-6">
+      <div className="flex items-center justify-center min-h-screen bg-canvas-parchment p-6">
         <div className="card p-8 text-center max-w-md w-full space-y-4">
           {/* Wheel icon */}
           <div className="flex justify-center">

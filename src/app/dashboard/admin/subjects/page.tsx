@@ -62,10 +62,7 @@ export default function SubjectsPage() {
     <div className="animate-fade-in space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-hairline">
         <div>
-          <p className="text-xs font-medium text-muted mb-2">
-            Course catalog
-          </p>
-          <h1 className="text-[28px] font-semibold text-ink tracking-tight leading-tight text-balance">
+          <h1 className="register-heading">
             Subjects
           </h1>
           <p className="text-muted text-sm mt-1 max-w-prose text-pretty">
@@ -97,8 +94,8 @@ export default function SubjectsPage() {
           subjects.map((subject) => (
             <div key={subject.id} className="card p-5 flex items-center justify-between group hover:border-[#d8d0c5] transition-[border-color] duration-150 ease-out">
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-md bg-canvas border border-hairline flex items-center justify-center text-[#0066cc]">
-                  <svg className="w-4 h-4 text-[#0066cc]" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                <div className="w-9 h-9 rounded-md bg-canvas border border-hairline flex items-center justify-center text-primary">
+                  <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
                   </svg>
                 </div>

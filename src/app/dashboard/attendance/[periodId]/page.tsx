@@ -246,11 +246,16 @@ export default function AttendancePage() {
         payload: { periodId, actorName, description, timestamp: Date.now() },
       })
       const auditChannel = supabase.channel('audit-trail-sync')
-      await auditChannel.send({
-        type: 'broadcast',
-        event: 'audit-sync',
-        payload: { periodId, actorName, description, timestamp: Date.now() },
-      })
+      try {
+        await auditChannel.httpSend('audit-sync', {
+          periodId,
+          actorName,
+          description,
+          timestamp: Date.now(),
+        })
+      } finally {
+        await supabase.removeChannel(auditChannel)
+      }
     } catch {
       // Fail-soft on broadcast
     }
@@ -458,7 +463,7 @@ export default function AttendancePage() {
                 </span>
               )}
               {userRole === 'instructor' && (
-                <span className="badge badge-pill text-[11px] bg-[#f0f6ff] text-[#0066cc] border border-[#0066cc]/20">
+                <span className="badge badge-pill text-[11px] bg-info-light text-primary border border-primary/20">
                   Instructor
                 </span>
               )}
@@ -468,8 +473,8 @@ export default function AttendancePage() {
               <span className="font-mono tabular-nums">{period?.start_time?.slice(0, 5)} – {period?.end_time?.slice(0, 5)}</span>
               <span>{period?.profiles?.full_name}</span>
               <span className="badge badge-pill text-[10px]">{period?.period_type}</span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#f0f6ff] text-[#0066cc] border border-[#0066cc]/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#0066cc] animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-info-light text-primary border border-primary/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                 Live Sync
               </span>
             </div>
@@ -481,7 +486,7 @@ export default function AttendancePage() {
               aria-pressed={attendanceFilter === 'present'}
               className={`text-center min-w-[58px] px-3 py-1.5 rounded-lg border transition-colors duration-150 ease-out cursor-pointer ${
                 attendanceFilter === 'present'
-                  ? 'bg-[#f0f6ff] border-[#0066cc]/40'
+                  ? 'bg-info-light border-primary/40'
                   : 'border-transparent hover:bg-surface-soft/60'
               }`}
               title="Click to view present students"
@@ -595,12 +600,12 @@ export default function AttendancePage() {
               onClick={() => setAttendanceFilter('present')}
               className={`px-3 py-1.5 rounded-lg text-xs transition-colors duration-150 ease-out flex items-center gap-2 cursor-pointer whitespace-nowrap ${
                 attendanceFilter === 'present'
-                  ? 'bg-[#0066cc] text-white font-semibold'
+                  ? 'bg-primary text-white font-semibold'
                   : 'text-muted hover:text-ink font-medium'
               }`}
             >
               <span className="flex items-center gap-1.5">
-                <span className={`w-1.5 h-1.5 rounded-full ${attendanceFilter === 'present' ? 'bg-white' : 'bg-[#0066cc]'}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${attendanceFilter === 'present' ? 'bg-white' : 'bg-primary'}`} />
                 Present
               </span>
               <span
@@ -726,7 +731,7 @@ export default function AttendancePage() {
               <button
                 onClick={openWheel}
                 disabled={wheelLoading}
-                className="btn btn-sm btn-has-leading-icon flex items-center gap-1.5 whitespace-nowrap bg-[#1d1d1f] hover:bg-[#333336] text-white border-[#1d1d1f]"
+                className="btn btn-sm btn-has-leading-icon flex items-center gap-1.5 whitespace-nowrap bg-ink hover:bg-[#333336] text-white border-ink"
                 title="Spin the Fortune Wheel to pick a present student"
               >
                 {wheelLoading ? (
@@ -880,7 +885,7 @@ export default function AttendancePage() {
                               e.stopPropagation()
                               openStudentCorrection(attendanceRecord, 'remark')
                             }}
-                            className="text-[11px] text-[#0066cc] hover:underline font-medium cursor-pointer"
+                            className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
                           >
                             Edit remark
                           </button>
@@ -1212,7 +1217,7 @@ export default function AttendancePage() {
             <button
               onClick={loadPeriodAuditTrail}
               disabled={periodAuditLoading}
-              className="text-xs text-[#0066cc] hover:underline font-medium cursor-pointer"
+              className="text-xs text-primary hover:underline font-medium cursor-pointer"
             >
               Refresh
             </button>

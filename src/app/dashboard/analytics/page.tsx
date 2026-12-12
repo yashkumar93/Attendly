@@ -89,17 +89,11 @@ export default function AnalyticsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-hairline">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full bg-[#0066cc] animate-pulse" />
-            <p className="text-xs font-semibold text-muted uppercase tracking-wider">
-              Real-time Academic Intelligence
-            </p>
-          </div>
-          <h1 className="text-[28px] font-bold text-ink tracking-tight leading-tight text-balance">
-            Attendance Analytics
+          <h1 className="register-heading">
+            Attendance analytics
           </h1>
           <p className="text-muted text-sm mt-1 max-w-prose text-pretty">
-            Comprehensive attendance statistics, daily trends, subject performance, and at-risk student monitoring.
+            Review daily attendance, compare subjects, and find students who need follow-up.
           </p>
         </div>
 
@@ -256,7 +250,7 @@ export default function AnalyticsPage() {
             <span
               className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                 (data?.attendanceRate || 0) >= 75
-                  ? 'bg-[#f0f6ff] text-[#0066cc]'
+                  ? 'bg-info-light text-primary'
                   : 'bg-amber-500/15 text-amber-600'
               }`}
             >
@@ -281,7 +275,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Total Records */}
-        <div className="card p-5 border-s-4 border-s-[#0066cc] flex flex-col justify-between">
+        <div className="card p-5 border-s-4 border-s-primary flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted uppercase tracking-wider">
               Total Student Records
@@ -295,7 +289,7 @@ export default function AnalyticsPage() {
               {loading ? '—' : data?.totalRecords.toLocaleString() || '0'}
             </div>
             <div className="flex items-center gap-3 mt-1 text-xs">
-              <span className="text-[#0066cc] font-medium tabular-nums">
+              <span className="text-primary font-medium tabular-nums">
                 ✓ {data?.totalPresent || 0} Present
               </span>
               <span className="text-rose-600 font-medium tabular-nums">

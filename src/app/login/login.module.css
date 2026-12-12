@@ -1,0 +1,132 @@
+.page {
+  min-height: 100svh;
+  background: var(--canvas);
+  padding: 0 clamp(20px, 3.5vw, 64px) clamp(20px, 3vw, 48px);
+}
+
+.header, .spread { max-width: 1560px; margin-inline: auto; }
+.header {
+  display: flex;
+  align-items: center;
+  min-height: 85px;
+  gap: 20px;
+  border-bottom: 1px solid var(--hairline);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -.065em;
+}
+.mark {
+  width: 36px;
+  height: 38px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: white;
+}
+.portal, .date { font-size: 13px; color: var(--muted); }
+.portal { border-left: 1px solid var(--hairline); padding-left: 20px; }
+.date { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.spread {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  padding-top: clamp(20px, 2.5vw, 40px);
+}
+.cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #1636ad;
+  border-radius: 14px;
+  min-height: clamp(570px, calc(100svh - 155px), 870px);
+}
+.photo { object-fit: cover; object-position: center 62%; z-index: -1; }
+.coverCopy { padding: clamp(32px, 4vw, 76px); }
+.coverCopy h2 {
+  color: white;
+  font-size: clamp(48px, 5.35vw, 90px);
+  line-height: .99;
+  letter-spacing: -.06em;
+  font-weight: 560;
+}
+.coverCopy p { margin-top: 18px; color: #f0f5ff; font-size: clamp(15px, 1.12vw, 19px); line-height: 1.5; }
+.signIn { display: grid; align-items: center; justify-items: center; padding: 45px clamp(28px, 5vw, 100px); }
+.formColumn { width: 100%; max-width: 405px; }
+.formColumn h1 { font-size: clamp(39px, 3.5vw, 60px); line-height: 1.05; letter-spacing: -.063em; font-weight: 610; }
+.intro { color: var(--muted); font-size: 15px; line-height: 1.6; margin: 13px 0 32px; }
+.form { display: grid; gap: 21px; }
+.form label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.form input {
+  width: 100%;
+  min-width: 0;
+  height: 51px;
+  padding: 0 15px;
+  border: 1px solid #b8c4d3;
+  background: white;
+  color: var(--ink);
+  border-radius: 7px;
+  font-size: 16px;
+  letter-spacing: -.02em;
+}
+.form input::placeholder { color: #69778a; }
+.form input:focus { border-color: var(--primary); }
+.password { position: relative; }
+.password input { padding-right: 48px; }
+.password button {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  height: 43px;
+  width: 43px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.submit {
+  background: var(--primary);
+  border-radius: 7px;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  min-height: 50px;
+  margin-top: 4px;
+  cursor: pointer;
+}
+.submit:hover { background: var(--primary-hover); }
+.submit:disabled { opacity: .65; cursor: wait; }
+.help { display: flex; gap: 12px; padding-top: 22px; border-top: 1px solid var(--hairline); margin-top: 30px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.help svg { flex: none; margin-top: 1px; }
+.help strong { font-weight: 600; color: var(--ink); }
+.error { border-left: 3px solid var(--danger); background: var(--danger-light); padding: 12px; margin-bottom: 18px; color: var(--danger-foreground); font-size: 14px; }
+
+@media (max-width: 900px) {
+  .spread { grid-template-columns: 1fr 1fr; }
+  .signIn { padding: 24px 8px 24px 28px; }
+  .coverCopy { padding: 30px; }
+}
+@media (max-width: 720px) {
+  .header { min-height: 65px; gap: 12px; }
+  .brand { font-size: 22px; }
+  .mark { width: 31px; height: 33px; }
+  .portal { margin-left: auto; border: 0; padding: 0; }
+  .date { display: none; }
+  .spread { display: flex; flex-direction: column; padding-top: 18px; }
+  .cover { min-height: 0; height: clamp(120px, 30vw, 178px); border-radius: 9px; }
+  .photo { object-position: center 68%; mask-image: linear-gradient(90deg, transparent 46%, black 83%); }
+  .coverCopy { padding: 18px 22px; height: 100%; display: flex; align-items: center; }
+  .coverCopy h2 { font-size: clamp(30px, 7.6vw, 48px); }
+  .coverCopy p { display: none; }
+  .signIn { padding: 32px 0 8px; }
+  .formColumn { max-width: 480px; }
+  .formColumn h1 { font-size: 38px; }
+  .intro { margin: 8px 0 24px; }
+  .form { gap: 17px; }
+  .help { margin-top: 24px; padding-top: 16px; }
+}

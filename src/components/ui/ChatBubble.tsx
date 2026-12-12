@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { ChatPanel } from './ChatPanel'
-import { AnthropicSpikeMark } from './AnthropicSpikeMark'
+import { RegisterMark } from './RegisterMark'
 
 export function ChatBubble() {
   const [isOpen, setIsOpen] = useState(false)
@@ -45,7 +45,7 @@ export function ChatBubble() {
           title="AttendEase Assistant"
         >
           <div className="chat-fab-inner">
-            <AnthropicSpikeMark className="w-5 h-5 text-on-primary" />
+            <RegisterMark className="w-5 h-5 text-on-primary" />
           </div>
           <span className="chat-fab-label">Assistant</span>
         </button>

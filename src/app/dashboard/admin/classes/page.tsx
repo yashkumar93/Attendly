@@ -11,25 +11,22 @@ export default async function ClassesPage() {
     <div className="animate-fade-in space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-hairline">
         <div>
-          <p className="text-xs font-medium text-muted mb-2">
-            Academic structure
-          </p>
-          <h1 className="text-[28px] font-semibold text-ink tracking-tight leading-tight">
+          <h1 className="register-heading">
             Classes
           </h1>
           <p className="text-muted text-sm mt-1">
-            7 fixed academic classes configured for the institution
+            Open a class roster or review its attendance.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 stagger-children">
+      <div className="divide-y divide-hairline border-y border-hairline">
         {((classes || []) as any[]).map((cls: any) => {
           const studentCount = Array.isArray(cls.students) ? cls.students.length : 0
           return (
-            <div key={cls.id} className="card p-5 card-interactive hover:border-[#d8d0c5]">
-              <div className="flex items-center gap-3.5 mb-4">
-                <div className="w-10 h-10 rounded-md bg-canvas border border-hairline flex items-center justify-center text-ink font-mono text-base font-medium">
+            <div key={cls.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-md bg-info-light text-primary flex items-center justify-center text-base font-medium">
                   {cls.id}
                 </div>
                 <div>
@@ -39,7 +36,7 @@ export default async function ClassesPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex gap-2 pt-2 border-t border-hairline-soft">
+              <div className="flex flex-wrap gap-2">
                 <a
                   href={`/dashboard/admin/students?class=${cls.id}`}
                   className="btn btn-secondary btn-sm flex-1 text-xs"
