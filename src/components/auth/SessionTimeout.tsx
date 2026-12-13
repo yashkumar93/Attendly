@@ -12,7 +12,7 @@ const WARNING_THRESHOLD_MS = 2 * 60 * 1000
 const CHECK_INTERVAL_MS = 10 * 1000
 // Activity throttle: update timestamp at most every 2 seconds
 const ACTIVITY_THROTTLE_MS = 2000
-const STORAGE_KEY = 'attendease_last_active'
+const STORAGE_KEY = 'attendly_last_active'
 
 export function SessionTimeout() {
   const router = useRouter()

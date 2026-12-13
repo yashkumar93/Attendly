@@ -1,13 +1,13 @@
 /**
- * Attendease CCBP Sync — Popup Script
+ * Attendly CCBP Sync — Popup Script
  * ════════════════════════════════════
  * Orchestrates the Chrome Extension Popup:
  *   1. Verifies the user is on the CCBP Instructor Platform.
- *   2. Connects to the Attendease API to fetch classes, periods, and current status.
+ *   2. Connects to the Attendly API to fetch classes, periods, and current status.
  *   3. Automatically scrapes absent student names from the CCBP "Review Attendance" modal.
  *   4. Allows the instructor to review, remove, or manually add student names.
  *   5. Allows selecting date, class, and period (auto-selected to the current active period).
- *   6. Submits attendance to Attendease with fuzzy matching and upserting.
+ *   6. Submits attendance to Attendly with fuzzy matching and upserting.
  */
 
 // ── Default Configuration ────────────────────────────────────────
@@ -678,7 +678,7 @@ inputAddStudent.addEventListener('keydown', (e) => {
 btnSubmit.addEventListener('click', async () => {
   btnSubmit.disabled = true;
   btnSubmit.innerHTML = '<span class="spinner"></span> Submitting…';
-  showStatus('loading', 'Submitting attendance to Attendease…');
+  showStatus('loading', 'Submitting attendance to Attendly…');
 
   const classId = parseInt(classSelect.value) || 1;
   const periodNumber = parseInt(periodSelect.value) || detectCurrentPeriod();
@@ -766,7 +766,7 @@ btnSubmit.addEventListener('click', async () => {
       }
 
       if (!periodId) {
-        throw new Error('Failed to create or access period slot in Attendease.');
+        throw new Error('Failed to create or access period slot in Attendly.');
       }
 
       // B. Fetch active students for this class
@@ -1058,13 +1058,13 @@ async function initEflowMode(tab) {
   eflowState.eflowClassName = pageInfo.className || 'eFlow Class';
   if (eflowClassLabel) eflowClassLabel.textContent = eflowState.eflowClassName.slice(0, 40) || '—';
 
-  // 5. Fetch absent list from Attendease (Supabase)
+  // 5. Fetch absent list from Attendly (Supabase)
   await fetchEflowAbsentList();
 }
 
 /** Fetch absent students for the selected class + period from Supabase */
 async function fetchEflowAbsentList() {
-  if (eflowAbsentChips) eflowAbsentChips.innerHTML = '<span class="empty-chips-msg">Fetching from Attendease…</span>';
+  if (eflowAbsentChips) eflowAbsentChips.innerHTML = '<span class="empty-chips-msg">Fetching from Attendly…</span>';
   if (btnEflowAutomark) btnEflowAutomark.disabled = true;
   if (eflowResult) eflowResult.classList.add('hidden');
 
@@ -1086,7 +1086,7 @@ async function fetchEflowAbsentList() {
     const periods = periodRes.ok ? await periodRes.json() : [];
 
     if (!periods.length) {
-      showStatus('error', `No period found in Attendease for Period ${periodNum} today. Submit CCBP attendance first.`);
+      showStatus('error', `No period found in Attendly for Period ${periodNum} today. Submit CCBP attendance first.`);
       if (eflowAbsentChips) eflowAbsentChips.innerHTML = '<span class="empty-chips-msg">No period record found — submit CCBP attendance first.</span>';
       return;
     }
@@ -1112,7 +1112,7 @@ async function fetchEflowAbsentList() {
     if (eflowState.absentStudents.length === 0) {
       showStatus('success', '✓ No absent students — everyone is present!');
     } else {
-      showStatus('success', `Fetched ${eflowState.absentStudents.length} absent student(s) from Attendease.`);
+      showStatus('success', `Fetched ${eflowState.absentStudents.length} absent student(s) from Attendly.`);
       if (btnEflowAutomark) btnEflowAutomark.disabled = false;
     }
   } catch (err) {
@@ -1170,7 +1170,7 @@ async function eflowAutoMark() {
         /**
          * eFlow attendance workbench — NAME-BASED matching.
          *
-         * Root cause of old failure: Attendease stores short rolls (R039) but eFlow
+         * Root cause of old failure: Attendly stores short rolls (R039) but eFlow
          * shows full institutional rolls (2601301171) — they never match.
          *
          * New strategy:
@@ -1327,7 +1327,7 @@ async function eflowAutoMark() {
               .sort((a, b) => b.score - a.score)[0]?.c;
           }
 
-          // 3. Roll number suffix match (Attendease "R039" vs eFlow "2601301039" — last digits)
+          // 3. Roll number suffix match (Attendly "R039" vs eFlow "2601301039" — last digits)
           if (!match && sRoll) {
             const sRollDigits = sRoll.replace(/\D/g, '');
             match = cards.find(c =>

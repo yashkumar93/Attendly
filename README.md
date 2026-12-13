@@ -1,4 +1,4 @@
-# Attendease — Attendance Management, Analytics & Classroom Engagement Suite
+# Attendly — Attendance Management, Analytics & Classroom Engagement Suite
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16.3.5-black?style=flat&logo=next.js)](https://nextjs.org/)
 [![React 19](https://img.shields.io/badge/React-19.2.8-blue?style=flat&logo=react)](https://react.dev/)
@@ -7,7 +7,7 @@
 [![Supabase](https://img.shields.io/badge/Supabase-Auth_·_Postgres_·_Realtime-emerald?style=flat&logo=supabase)](https://supabase.com/)
 [![Chrome Extension](https://img.shields.io/badge/Chrome_Extension-Manifest_V3_(v1.1.0)-green?style=flat&logo=googlechrome)](https://developer.chrome.com/docs/extensions/mv3/)
 
-**Attendease** is a full-stack attendance management, live synchronization, reporting, and classroom engagement platform built for educational institutions. It pairs a **Next.js 16 + Supabase** web application with an **AI attendance assistant**, **Google Sheets / CSV export engine**, an interactive **Fortune Wheel + Phone Remote**, and a **Manifest V3 Chrome Extension** that automates attendance syncing between the **CCBP Instructor Platform**, **Attendease**, and the **eFlow Geeta University ERP**.
+**Attendly** is a full-stack attendance management, live synchronization, reporting, and classroom engagement platform built for educational institutions. It pairs a **Next.js 16 + Supabase** web application with an **AI attendance assistant**, **Google Sheets / CSV export engine**, an interactive **Fortune Wheel + Phone Remote**, and a **Manifest V3 Chrome Extension** that automates attendance syncing between the **CCBP Instructor Platform**, **Attendly**, and the **eFlow Geeta University ERP**.
 
 ---
 
@@ -47,7 +47,7 @@
                  │    (POST /api/extension/submit or direct Supabase REST fallback)
                  ▼
 ┌──────────────────────────────────┐      ┌──────────────────────────────┐
-│        Attendease Web App        │◄────►│        Supabase Cloud        │
+│        Attendly Web App        │◄────►│        Supabase Cloud        │
 │   Next.js 16 App Router + SSR    │      │ Auth · Postgres RLS ·        │
 │  (Dashboard, AI Chat, Analytics, │      │ Realtime Broadcast/Presence  │
 │   Sheets Export, Fortune Wheel)  │      └──────────────┬───────────────┘
@@ -156,7 +156,7 @@ Located under `src/app/dashboard/admin/` and backed by [`src/app/actions/master-
 ### 10. Chrome Extension (CCBP & eFlow Sync)
 - **Manifest V3 Extension ([`extension/`](extension/manifest.json)):**
   - **CCBP Mode (`niat-instructor-platform.ccbp.in`):** Scrapes absent names from the CCBP "Review Attendance" modal ([`content.js`](extension/content.js)), allows manual chip edits, auto-detects the active IST period, submits via `POST /api/extension/submit` (with direct Supabase REST fallback), and provides a **Spin the Wheel** button on the results screen that opens `/dashboard/wheel/{periodId}` directly.
-  - **eFlow Mode (`eflow.geetauniversity.com`):** Fetches absent students for the active period from Attendease and auto-marks them absent on the eFlow Attendance Workbench ([`eflow-content.js`](extension/eflow-content.js)) using fuzzy name + roll-suffix matching, leaving final submission to the instructor.
+  - **eFlow Mode (`eflow.geetauniversity.com`):** Fetches absent students for the active period from Attendly and auto-marks them absent on the eFlow Attendance Workbench ([`eflow-content.js`](extension/eflow-content.js)) using fuzzy name + roll-suffix matching, leaving final submission to the instructor.
 
 ---
 
@@ -317,19 +317,19 @@ npm run start
 3. Click **Load unpacked** and select either:
    - the [`extension/`](extension/) directory directly, or
    - the extracted contents of `attendease-extension-v1.1.0.zip`.
-4. Pin **Attendease – CCBP & eFlow Sync** to your toolbar.
+4. Pin **Attendly – CCBP & eFlow Sync** to your toolbar.
 
 > After pulling extension changes, click **Reload (↻)** on the extension card in `chrome://extensions/`.
 
 ### Workflow A — CCBP Scrape + Spin the Wheel
 1. Open your lecture on `https://niat-instructor-platform.ccbp.in` and open the **Review Attendance** modal.
-2. Click the **Attendease** extension icon; it switches to the **Absent** tab, scrapes names into editable chips, and auto-selects the active IST period.
+2. Click the **Attendly** extension icon; it switches to the **Absent** tab, scrapes names into editable chips, and auto-selects the active IST period.
 3. Click **Submit Attendance**.
-4. From the results screen, click **Spin the Wheel** to open `/dashboard/wheel/{periodId}` directly in fullscreen projector mode, or **Open Period in Attendease** to view the register.
+4. From the results screen, click **Spin the Wheel** to open `/dashboard/wheel/{periodId}` directly in fullscreen projector mode, or **Open Period in Attendly** to view the register.
 
 ### Workflow B — eFlow Auto-Mark
 1. Open `https://eflow.geetauniversity.com/academic_v2/attendance_workbench` and load your batch grid.
-2. Click the **Attendease** extension icon (it detects eFlow and switches to **eFlow Sync** mode).
+2. Click the **Attendly** extension icon (it detects eFlow and switches to **eFlow Sync** mode).
 3. Confirm the class/period and fetched absent list, then click **Auto-Mark Absent**.
 4. Review the marked cards on eFlow and click **All Done** on the eFlow page to submit.
 

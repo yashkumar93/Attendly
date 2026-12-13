@@ -41,8 +41,8 @@ export function ChatBubble() {
         <button
           onClick={() => setIsOpen(true)}
           className="chat-fab"
-          aria-label="Open AttendEase Assistant"
-          title="AttendEase Assistant"
+          aria-label="Open Attendly Assistant"
+          title="Attendly Assistant"
         >
           <div className="chat-fab-inner">
             <RegisterMark className="w-5 h-5 text-on-primary" />

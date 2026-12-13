@@ -210,7 +210,7 @@ export function ChatPanel({ onClose, userRole }: { onClose: () => void; userRole
   const isInFlow = session && session.step !== 'menu' && session.step !== 'done'
 
   return (
-    <div className="chat-panel" role="dialog" aria-modal="false" aria-label="AttendEase Assistant">
+    <div className="chat-panel" role="dialog" aria-modal="false" aria-label="Attendly Assistant">
       {/* Header */}
       <div className="chat-panel-header">
         <div className="flex items-center gap-2.5">
@@ -218,7 +218,7 @@ export function ChatPanel({ onClose, userRole }: { onClose: () => void; userRole
             <RegisterMark className="w-4 h-4 text-primary" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white tracking-tight">AttendEase Assistant</h3>
+            <h3 className="text-sm font-semibold text-white tracking-tight">Attendly Assistant</h3>
             <p className="text-[11px] text-on-dark-soft">
               {session?.step === 'ask_absentees' || session?.step === 'update_loop'
                 ? `Marking ${session.periodLabel || 'attendance'}`

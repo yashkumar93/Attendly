@@ -4,8 +4,8 @@ import { createContext, useContext, useCallback, useSyncExternalStore, type Reac
 
 export type Theme = 'light' | 'dark'
 
-export const THEME_STORAGE_KEY = 'attendease-theme'
-const THEME_EVENT = 'attendease-theme-change'
+export const THEME_STORAGE_KEY = 'attendly-theme'
+const THEME_EVENT = 'attendly-theme-change'
 
 interface ThemeContextValue {
   theme: Theme

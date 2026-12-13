@@ -210,7 +210,7 @@ export function Sidebar() {
           <RegisterMark className="size-6" />
         </div>
         <div>
-          <p className="text-white text-xl font-semibold tracking-tight">AttendEase</p>
+          <p className="text-white text-xl font-semibold tracking-tight">Attendly</p>
           <p className="text-blue-100 text-xs">Staff portal</p>
         </div>
       </div>
@@ -324,7 +324,7 @@ export function Sidebar() {
             <div className="w-5 h-5 rounded flex items-center justify-center" style={{background: 'rgba(255,255,255,0.13)'}}>
               <RegisterMark className="w-2.5 h-2.5 text-white" />
             </div>
-            <span className="text-white font-semibold" style={{fontSize: '15px', letterSpacing: '-0.022em'}}>AttendEase</span>
+            <span className="text-white font-semibold" style={{fontSize: '15px', letterSpacing: '-0.022em'}}>Attendly</span>
           </div>
         </div>
         <div className="flex items-center gap-2">

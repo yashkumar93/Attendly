@@ -193,7 +193,7 @@ export async function processChatMessage(
 async function handleMenu(text: string, s: ChatSession): Promise<ChatResponse> {
   if (!text) {
     return makeResponse(
-      'Welcome to **AttendEase Assistant**! What would you like to do?',
+      'Welcome to **Attendly Assistant**! What would you like to do?',
       s,
       'menu',
       { menuOptions: getMenuOptions(s.role) }
@@ -1700,7 +1700,7 @@ function chatResponseToLegacy(r: ChatResponse): ChatbotResult {
 
 export async function getFormatGuide(currentPeriodNum?: number | null): Promise<string> {
   return (
-    `**AttendEase Assistant Guide**\n\n` +
+    `**Attendly Assistant Guide**\n\n` +
     `I can help you with:\n\n` +
     `1. **Mark today's attendance** — Quick mark for the current or selected period\n` +
     `2. **Update previous attendance** — Edit attendance for a past date\n` +

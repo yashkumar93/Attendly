@@ -1,5 +1,5 @@
 /**
- * eFlow Content Script — Attendease eFlow Sync
+ * eFlow Content Script — Attendly eFlow Sync
  * ══════════════════════════════════════════════
  * Injected on eflow.geetauniversity.com pages.
  * Provides a floating badge so the instructor can
@@ -14,7 +14,7 @@
   badge.id = 'attendease-eflow-badge';
   badge.innerHTML = `
     <span id="attendease-eflow-icon">🎓</span>
-    <span id="attendease-eflow-label">Attendease</span>
+    <span id="attendease-eflow-label">Attendly</span>
   `;
   badge.style.cssText = `
     position: fixed;
@@ -36,7 +36,7 @@
     user-select: none;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   `;
-  badge.title = 'Open Attendease eFlow Sync';
+  badge.title = 'Open Attendly eFlow Sync';
   badge.addEventListener('mouseenter', () => {
     badge.style.transform = 'scale(1.05)';
     badge.style.boxShadow = '0 6px 28px rgba(99,102,241,0.6)';

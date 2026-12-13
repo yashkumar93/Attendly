@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Attendease – CCBP &amp; eFlow Sync</title>
+  <title>Attendly – CCBP &amp; eFlow Sync</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -21,7 +21,7 @@
           <rect x="3" y="4" width="18" height="16" rx="2" stroke-linecap="round" />
           <path d="M8 2v4M16 2v4" stroke-linecap="round" />
         </svg>
-        <span class="header-title">Attendease</span>
+        <span class="header-title">Attendly</span>
       </div>
       <div class="header-actions">
         <span class="header-badge" id="header-platform-badge">CCBP Sync</span>
@@ -42,7 +42,7 @@
         <button id="btn-close-settings" class="close-btn">&times;</button>
       </div>
       <div class="form-group">
-        <label for="setting-api-url">Attendease App URL</label>
+        <label for="setting-api-url">Attendly App URL</label>
         <input type="text" id="setting-api-url" class="input" placeholder="http://localhost:3000" />
         <span class="help-text">Use http://localhost:3000 for local development.</span>
       </div>
@@ -92,7 +92,7 @@
         </div>
       </div>
 
-      <!-- Absent students fetched from Attendease -->
+      <!-- Absent students fetched from Attendly -->
       <div class="absent-list-wrapper">
         <div class="section-header">
           <h4 class="section-title">
@@ -101,7 +101,7 @@
               <circle cx="9" cy="7" r="4" />
               <line x1="17" y1="11" x2="23" y2="11" stroke-linecap="round" />
             </svg>
-            Absent Students (from Attendease)
+            Absent Students (from Attendly)
           </h4>
           <span class="chip-count" id="eflow-absent-count">0 students</span>
         </div>
@@ -110,11 +110,11 @@
         </div>
       </div>
 
-      <!-- Class selector for Attendease lookup -->
+      <!-- Class selector for Attendly lookup -->
       <div class="config-form" style="padding-top:8px">
         <div class="form-row">
           <div class="form-group flex-1">
-            <label for="eflow-class-select">Attendease Class</label>
+            <label for="eflow-class-select">Attendly Class</label>
             <select id="eflow-class-select" class="select">
               <option value="1">Class 1</option>
             </select>
@@ -319,7 +319,7 @@
           </svg>
           Could Not Match in Roster
         </h4>
-        <p class="helper-text">These names did not match active students in Attendease. Please check their spelling or
+        <p class="helper-text">These names did not match active students in Attendly. Please check their spelling or
           add them manually.</p>
         <ul class="result-names unmatched" id="unmatched-names"></ul>
       </div>
@@ -333,7 +333,7 @@
           Spin the Wheel
         </button>
         <button id="btn-view-attendease" class="btn btn-secondary btn-full">
-          Open Period in Attendease &rarr;
+          Open Period in Attendly &rarr;
         </button>
         <button id="btn-done" class="btn btn-primary btn-full">
           Done
@@ -343,7 +343,7 @@
 
     <!-- Footer -->
     <footer class="footer">
-      <span>Attendease Sync Extension &bull; v1.1.0</span>
+      <span>Attendly Sync Extension &bull; v1.1.0</span>
     </footer>
   </div>
 

@@ -75,7 +75,7 @@ function LoginFormContent() {
       <header className={styles.header}>
         <div className={styles.brand}>
           <span className={styles.mark}><RegisterMark className="size-6" /></span>
-          AttendEase
+          Attendly
         </div>
         <span className={styles.portal}>Staff portal</span>
         <div className={styles.date}>

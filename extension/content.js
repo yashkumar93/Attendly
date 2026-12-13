@@ -1,10 +1,10 @@
 /**
- * Attendease CCBP Sync — Content Script
+ * Attendly CCBP Sync — Content Script
  * ══════════════════════════════════════
  * Injected into niat-instructor-platform.ccbp.in
  * 
  * This script adds a small floating badge on the CCBP page to remind
- * the instructor they have the Attendease extension active.
+ * the instructor they have the Attendly extension active.
  * The actual scraping is done via chrome.scripting.executeScript from popup.js.
  */
 
@@ -22,7 +22,7 @@
       <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
       <rect x="3" y="4" width="18" height="16" rx="2" stroke-linecap="round"/>
     </svg>
-    <span>Attendease Ready</span>
+    <span>Attendly Ready</span>
   `;
   
   document.body.appendChild(badge);

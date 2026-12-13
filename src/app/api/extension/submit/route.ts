@@ -8,7 +8,7 @@ import { ensureDailyPeriods } from '@/app/actions/auto-schedule'
 /**
  * POST /api/extension/submit
  *
- * Called by the Attendease Chrome Extension to submit attendance scraped
+ * Called by the Attendly Chrome Extension to submit attendance scraped
  * from the CCBP instructor platform.
  *
  * Headers:
@@ -18,7 +18,7 @@ import { ensureDailyPeriods } from '@/app/actions/auto-schedule'
  *   absentNames: string[],       // names scraped from the Absent tab
  *   periodNumber: number,        // 1–7
  *   date: string,                // YYYY-MM-DD
- *   classId: number,             // class ID in Attendease
+ *   classId: number,             // class ID in Attendly
  *   instructorEmail?: string     // optional: for audit trail
  * }
  *
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
 
     if (studentErr || !students || students.length === 0) {
       return NextResponse.json(
-        { error: 'No active students found for this class in Attendease' },
+        { error: 'No active students found for this class in Attendly' },
         { status: 404 }
       )
     }
