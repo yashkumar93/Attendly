@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { CSSProperties } from 'react'
+import { QRCodeCanvas } from 'qrcode.react'
 import { saveWheelSession } from '@/app/actions/wheel'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -550,7 +551,7 @@ export function FortuneWheel({ periodId, presentStudents, weights, onClose }: Wh
   )
   const [syncIdentity, setSyncIdentity] = useState<{ userId: string; periodLabel: string } | null>(null)
   const [remoteCount, setRemoteCount] = useState(0)
-  const [showRemoteModal, setShowRemoteModal] = useState(false)
+  const [remoteUrl, setRemoteUrl] = useState<string | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
   const syncChannelRef = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null)
 
@@ -1256,12 +1257,12 @@ export function FortuneWheel({ periodId, presentStudents, weights, onClose }: Wh
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (motionRef.current) { motionRef.current.skip = true; return }
-        if (showRemoteModal) { setShowRemoteModal(false); return }
+        if (remoteUrl) { setRemoteUrl(null); return }
         if (showSettings) { setShowSettings(false); return }
         if (showWinnerPopup) { setShowWinnerPopup(false); return }
         return
       }
-      if (showRemoteModal || showSettings || showWinnerPopup) return
+      if (remoteUrl || showSettings || showWinnerPopup) return
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') {
         e.preventDefault()
         handleSpin()
@@ -1271,7 +1272,7 @@ export function FortuneWheel({ periodId, presentStudents, weights, onClose }: Wh
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [showRemoteModal, showSettings, showWinnerPopup, handleSpin])
+  }, [remoteUrl, showSettings, showWinnerPopup, handleSpin])
 
   // ── Confetti: paper pieces drifting down, not an explosion ──────────────────
   useEffect(() => {
@@ -1411,7 +1412,7 @@ export function FortuneWheel({ periodId, presentStudents, weights, onClose }: Wh
             className="fw-ghost fw-remote-pill"
             onClick={() => {
               setCopiedLink(false)
-              setShowRemoteModal(true)
+              setRemoteUrl(new URL(`/dashboard/wheel-remote/${periodId}`, window.location.origin).href)
             }}
           >
             <span className="fw-r-dot" data-on={remoteCount > 0 ? '1' : '0'} />
@@ -1666,12 +1667,12 @@ export function FortuneWheel({ periodId, presentStudents, weights, onClose }: Wh
       )}
 
       {/* ── Phone remote modal ── */}
-      {showRemoteModal && (
-        <div className="fw-overlay" onClick={() => setShowRemoteModal(false)}>
+      {remoteUrl && (
+        <div className="fw-overlay" onClick={() => setRemoteUrl(null)}>
           <div className="fw-sheet" role="dialog" aria-modal="true" aria-labelledby="fw-remote-title" onClick={e => e.stopPropagation()}>
             <div className="fw-row">
               <h2 id="fw-remote-title">Phone remote</h2>
-              <button className="fw-icon" onClick={() => setShowRemoteModal(false)} aria-label="Close">
+              <button className="fw-icon" onClick={() => setRemoteUrl(null)} aria-label="Close">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor">
                   <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
                 </svg>
@@ -1684,17 +1685,18 @@ export function FortuneWheel({ periodId, presentStudents, weights, onClose }: Wh
                 <span>{remoteCount > 0 ? `${remoteCount} phone connected` : 'Waiting for phone…'}</span>
               </div>
               <p className="fw-help" style={{ marginTop: 10 }}>
-                Sign in with the same account on your phone and open this attendance period → <strong>Spin the Wheel</strong> (small screens open in Remote mode automatically), or open this direct link on your phone:
+                Scan with your phone camera to open the remote. Use the same instructor account on both devices.
               </p>
+              <div className="fw-remote-qr">
+                <QRCodeCanvas value={remoteUrl} size={192} level="M" marginSize={4} style={{ height: 'auto' }} aria-hidden="true" />
+              </div>
               <div className="fw-url-row">
-                <code className="fw-url-code">/dashboard/wheel-remote/{periodId}</code>
+                <a className="fw-url-code" href={remoteUrl} target="_blank" rel="noopener noreferrer">/dashboard/wheel-remote/{periodId}</a>
                 <button
                   type="button"
                   className="fw-url-copy"
                   onClick={() => {
-                    const url = `${window.location.origin}/dashboard/wheel-remote/${periodId}`
-                    navigator.clipboard?.writeText(url).catch(() => {})
-                    setCopiedLink(true)
+                    navigator.clipboard?.writeText(remoteUrl).then(() => setCopiedLink(true)).catch(() => {})
                   }}
                 >
                   {copiedLink ? 'Copied' : 'Copy'}
@@ -1702,7 +1704,7 @@ export function FortuneWheel({ periodId, presentStudents, weights, onClose }: Wh
               </div>
             </div>
 
-            <button className="fw-btn-primary fw-done" onClick={() => setShowRemoteModal(false)}>Done</button>
+            <button className="fw-btn-primary fw-done" onClick={() => setRemoteUrl(null)}>Done</button>
           </div>
         </div>
       )}
@@ -1741,6 +1743,8 @@ const CSS = `
 .fw-r-dot[data-on="1"]{background:#30d158;box-shadow:0 0 8px rgba(48,209,88,.65)}
 .fw-remote-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#fff;padding:10px 12px;
   border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.fw-remote-qr{display:flex;justify-content:center;margin-top:14px}
+.fw-remote-qr canvas{display:block;max-width:100%;border-radius:8px}
 .fw-url-row{display:flex;align-items:center;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:10px;
   background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1)}
 .fw-url-code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:rgba(255,255,255,.78)}

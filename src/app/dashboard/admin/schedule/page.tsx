@@ -360,7 +360,7 @@ export default function SchedulePage() {
                   Fills all missing slots for all cohorts on the currently selected day.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-primary border border-primary/30 bg-info-light group-hover:bg-primary group-hover:text-white transition-colors flex-shrink-0 ms-3">
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-primary border border-primary/30 bg-info-light group-hover:bg-primary-fill group-hover:text-white transition-colors flex-shrink-0 ms-3">
                 Run now →
               </span>
             </button>
@@ -379,7 +379,7 @@ export default function SchedulePage() {
                   Ensures all cohorts are fully scheduled for the upcoming week (skips Sundays).
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-primary border border-primary/30 bg-info-light group-hover:bg-primary group-hover:text-white transition-colors flex-shrink-0 ms-3">
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-primary border border-primary/30 bg-info-light group-hover:bg-primary-fill group-hover:text-white transition-colors flex-shrink-0 ms-3">
                 7 Days →
               </span>
             </button>

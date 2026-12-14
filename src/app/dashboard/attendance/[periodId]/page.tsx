@@ -600,7 +600,7 @@ export default function AttendancePage() {
               onClick={() => setAttendanceFilter('present')}
               className={`px-3 py-1.5 rounded-lg text-xs transition-colors duration-150 ease-out flex items-center gap-2 cursor-pointer whitespace-nowrap ${
                 attendanceFilter === 'present'
-                  ? 'bg-primary text-white font-semibold'
+                  ? 'bg-primary-fill text-white font-semibold'
                   : 'text-muted hover:text-ink font-medium'
               }`}
             >
@@ -610,7 +610,7 @@ export default function AttendancePage() {
               </span>
               <span
                 className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
-                  attendanceFilter === 'present' ? 'bg-white/20 text-white font-semibold' : 'bg-surface-soft/60 text-muted'
+                  attendanceFilter === 'present' ? 'bg-black/15 text-white font-semibold' : 'bg-surface-soft/60 text-muted'
                 }`}
               >
                 {presentCount}
@@ -624,7 +624,7 @@ export default function AttendancePage() {
               onClick={() => setAttendanceFilter('absent')}
               className={`px-3 py-1.5 rounded-lg text-xs transition-colors duration-150 ease-out flex items-center gap-2 cursor-pointer whitespace-nowrap ${
                 attendanceFilter === 'absent'
-                  ? 'bg-danger text-white shadow-xs font-semibold'
+                  ? 'bg-danger-fill text-white shadow-xs font-semibold'
                   : 'text-muted hover:text-ink font-medium'
               }`}
             >
@@ -634,7 +634,7 @@ export default function AttendancePage() {
               </span>
               <span
                 className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
-                  attendanceFilter === 'absent' ? 'bg-white/20 text-white font-semibold' : 'bg-surface-soft/60 text-muted'
+                  attendanceFilter === 'absent' ? 'bg-black/15 text-white font-semibold' : 'bg-surface-soft/60 text-muted'
                 }`}
               >
                 {absentCount}
@@ -658,7 +658,7 @@ export default function AttendancePage() {
               </span>
               <span
                 className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
-                  attendanceFilter === 'remarks' ? 'bg-white/20 text-white font-semibold' : 'bg-surface-soft/60 text-muted'
+                  attendanceFilter === 'remarks' ? 'bg-canvas/15 text-canvas font-semibold' : 'bg-surface-soft/60 text-muted'
                 }`}
               >
                 {remarkCount}
@@ -731,7 +731,7 @@ export default function AttendancePage() {
               <button
                 onClick={openWheel}
                 disabled={wheelLoading}
-                className="btn btn-sm btn-has-leading-icon flex items-center gap-1.5 whitespace-nowrap bg-ink hover:bg-[#333336] text-white border-ink"
+                className="btn btn-dark-utility btn-sm btn-has-leading-icon flex items-center gap-1.5 whitespace-nowrap"
                 title="Spin the Fortune Wheel to pick a present student"
               >
                 {wheelLoading ? (

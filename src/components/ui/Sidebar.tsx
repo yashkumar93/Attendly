@@ -332,7 +332,7 @@ export function Sidebar() {
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('open-quick-mark'))}
             className="px-3 py-1.5 rounded-full text-white font-medium transition-transform duration-150 ease-out enabled:active:scale-[0.96]"
-            style={{background: 'var(--primary)', fontSize: '13px', letterSpacing: '-0.01em'}}
+            style={{background: 'var(--primary-fill)', fontSize: '13px', letterSpacing: '-0.01em'}}
           >
             Quick mark
           </button>

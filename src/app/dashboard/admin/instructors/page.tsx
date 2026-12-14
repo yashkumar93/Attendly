@@ -122,7 +122,7 @@ export default function InstructorsPage() {
                   <tr key={inst.id}>
                     <td>
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary text-xs font-semibold">
+                        <div className="w-8 h-8 rounded-full bg-primary-fill flex items-center justify-center text-on-primary text-xs font-semibold">
                           {inst.full_name[0]?.toUpperCase()}
                         </div>
                         <span className="font-medium text-ink">{inst.full_name}</span>

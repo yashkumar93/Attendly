@@ -23,6 +23,7 @@
 # misc
 .DS_Store
 *.pem
+/daring-tracer-517707-e1-97250ab4294d.json
 
 # debug
 npm-debug.log*

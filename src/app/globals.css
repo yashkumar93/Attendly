@@ -9,6 +9,9 @@
   --primary:              #2046c7;
   --primary-focus:        #315bd4;
   --primary-on-dark:      #b6caff;
+  --primary-fill:         var(--primary);
+  --danger-fill:          var(--danger);
+  --success-fill:         var(--success);
 
   /* --- Surfaces --- */
   --canvas:               #ffffff;
@@ -135,8 +138,11 @@
   /* --- Brand & Accent --- */
   --primary:              #4f7cff;
   --primary-focus:        #6d93ff;
-  --primary-hover:        #3b69ea;
-  --primary-active:       #3b69ea;
+  --primary-hover:        #254db8;
+  --primary-active:       #254db8;
+  --primary-fill:         #315bd4;
+  --danger-fill:          #b91c1c;
+  --success-fill:         #166534;
   --primary-disabled:     #2d3340;
   --primary-light:        rgba(79, 124, 255, 0.16);
   --primary-on-dark:      #9db8ff;
@@ -203,6 +209,9 @@
   --color-hairline-soft:        var(--hairline-soft);
 
   --color-primary:              var(--primary);
+  --color-primary-fill:         var(--primary-fill);
+  --color-danger-fill:          var(--danger-fill);
+  --color-success-fill:         var(--success-fill);
   --color-primary-active:       var(--primary-active);
   --color-primary-disabled:     var(--primary-disabled);
   --color-primary-light:        var(--primary-light);
@@ -652,7 +661,7 @@ code, pre, .font-mono {
 
 /* Action Blue pill chip */
 .badge-coral {
-  background: var(--primary);
+  background: var(--primary-fill);
   color: #ffffff;
   font-size: 11px;
   font-weight: 600;
@@ -827,7 +836,7 @@ code, pre, .font-mono {
 
 /* Primary — Action Blue pill */
 .btn-primary {
-  background-color: var(--primary);
+  background-color: var(--primary-fill);
   color: #ffffff;
   border-color: var(--primary);
 }
@@ -884,7 +893,7 @@ code, pre, .font-mono {
 :root.dark .btn-dark-utility:hover:not(:disabled) { background-color: #e2e8f0; }
 
 .btn-danger {
-  background-color: var(--danger);
+  background-color: var(--danger-fill);
   color: white;
   border-color: var(--danger);
   border-radius: var(--radius-pill);
@@ -902,7 +911,7 @@ code, pre, .font-mono {
 }
 
 .btn-success {
-  background-color: var(--success);
+  background-color: var(--success-fill);
   color: white;
   border-color: var(--success);
   border-radius: var(--radius-pill);
@@ -1109,7 +1118,7 @@ code, pre, .font-mono {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--primary-fill);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1282,7 +1291,7 @@ code, pre, .font-mono {
 }
 
 .chat-bubble-user {
-  background-color: var(--primary);
+  background-color: var(--primary-fill);
   color: #ffffff;
   border-end-end-radius: 3px;
 }
@@ -1541,7 +1550,7 @@ code, pre, .font-mono {
 }
 
 .chat-confirm-btn.correct {
-  background: var(--primary);
+  background: var(--primary-fill);
   color: #ffffff;
   border-color: var(--primary);
 }
@@ -1705,7 +1714,7 @@ code, pre, .font-mono {
   height: 32px;
   border-radius: var(--radius-full);
   border: none;
-  background-color: var(--primary);
+  background-color: var(--primary-fill);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -1757,13 +1766,13 @@ code, pre, .font-mono {
 }
 
 .chat-period-chip.active {
-  background: var(--primary);
+  background: var(--primary-fill);
   color: #ffffff;
   border-color: var(--primary);
 }
 
 .chat-period-chip.is-current { border-color: var(--primary); color: var(--primary); }
-.chat-period-chip.is-current.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+.chat-period-chip.is-current.active { background: var(--primary-fill); color: #ffffff; border-color: var(--primary); }
 
 
 .chat-period-chip:disabled {
@@ -1795,7 +1804,7 @@ code, pre, .font-mono {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--primary-fill);
   box-shadow: 0 0 0 0 rgba(32, 70, 199, 0.45);
   animation: livePulse 2s infinite;
   flex-shrink: 0;
@@ -1818,7 +1827,7 @@ code, pre, .font-mono {
   font-size: 14px;
   font-weight: 400;
   letter-spacing: -0.224px;
-  background: var(--primary);
+  background: var(--primary-fill);
   color: #ffffff;
   border: none;
   cursor: pointer;

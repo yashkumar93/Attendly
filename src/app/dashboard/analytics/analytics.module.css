@@ -8,10 +8,12 @@
 .section p, .notice { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 8px 0 19px; max-width: 76ch; }
 .heading { display: flex; align-items: start; gap: 14px; justify-content: space-between; }
 .cutoff { display: grid; gap: 4px; font-size: 13px; font-weight: 600; flex: none; }
-.cutoff input { width: 90px; padding: 6px 10px; background: white; border: 1px solid var(--hairline); border-radius: 5px; color: var(--ink); }
+.cutoff input { width: 90px; padding: 6px 10px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 5px; color: var(--ink); }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 5px 0 12px; }
-.filters button, .pager button { cursor: pointer; padding: 7px 12px; font-size: 13px; font-weight: 550; border: 1px solid var(--hairline); border-radius: 5px; background: white; }
-.filters button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: white; }
+.filters button, .pager button { cursor: pointer; padding: 7px 12px; font-size: 13px; font-weight: 550; border: 1px solid var(--hairline); border-radius: 5px; background: var(--canvas); color: var(--ink); }
+.filters button:hover:not(:disabled), .pager button:hover:not(:disabled) { background: var(--surface-pearl); }
+.filters button[aria-pressed="true"] { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--on-primary); }
+.filters button[aria-pressed="true"]:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .filters button span { margin-left: 4px; font-variant-numeric: tabular-nums; }
 .section .note { font-size: 13px; margin: 0 0 15px; }
 .scroll { max-width: 100%; overflow-x: auto; border-top: 2px solid var(--ink); }
