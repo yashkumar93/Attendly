@@ -179,6 +179,7 @@ async function resolveTab(
 export async function createPivotAttendanceSheet(
   title: string,
   rows: AttendanceRow[],
+  holidays: ReadonlyMap<string, string> = new Map(),
 ): Promise<string> {
   const { sheets, drive } = getGoogleClients()
   const shareEmail = process.env.GOOGLE_SHEETS_SHARE_EMAIL
@@ -191,7 +192,7 @@ export async function createPivotAttendanceSheet(
   // ── Build pivot matrix ──────────────────────────────────────────────────
 
   // Collect sorted unique dates (columns)
-  const dateSet = new Set(rows.map((r) => r.date))
+  const dateSet = new Set([...rows.map(r => r.date), ...holidays.keys()])
   const dates = Array.from(dateSet).sort()
 
   // Collect students (keyed by rollNumber)
@@ -231,7 +232,7 @@ export async function createPivotAttendanceSheet(
   // Header row: Roll No | Student Name | Class | Period | ...dates... | Present | Absent | %
   const header = [
     'Roll No', 'Student Name', 'Class', 'Period',
-    ...dates.map(fmtDate),
+    ...dates.map(d => holidays.has(d) ? fmtDate(d) + ' · ' + holidays.get(d) : fmtDate(d)),
     'Present', 'Absent', 'Attendance %',
   ]
 
@@ -247,7 +248,7 @@ export async function createPivotAttendanceSheet(
   })
 
   const totalCols = header.length
-  const totalRows = dataRows.length + 1 // +1 for header
+  const totalRows = Math.max(2, dataRows.length + 1) // Keep formatting ranges valid for header-only holiday exports.
 
   // Write values
   try {
@@ -526,6 +527,7 @@ export interface BulkSessionData {
   dates: string[] // 'YYYY-MM-DD'
   students: BulkSessionStudent[]
   attendanceMap: Map<number, Map<string, string>> // studentId -> (date -> 'Present' | 'Absent')
+  holidays?: ReadonlyMap<string, string>
 }
 
 export function formatHeaderDate(isoDate: string): string {
@@ -654,7 +656,10 @@ export async function createBulkSessionSheets(
     const sheetId = sheetInfo.sheetId
     sessionSheetIds.push(sheetId)
 
-    const dateHeaders = session.dates.map(formatHeaderDate)
+    const dateHeaders = session.dates.map(date => {
+      const label = session.holidays?.get(date)
+      return label ? formatHeaderDate(date) + ' · ' + label : formatHeaderDate(date)
+    })
     const headerRow1 = ['Attendance', '', ...session.dates.map(() => '')]
     const headerRow2 = ['Name', 'Roll Number', ...dateHeaders]
 
@@ -665,7 +670,7 @@ export async function createBulkSessionSheets(
     })
 
     const totalCols = headerRow2.length
-    const totalRows = 2 + dataRows.length
+    const totalRows = Math.max(3, 2 + dataRows.length)
 
     // Clear any previous values on this sheet tab
     try {
@@ -680,7 +685,7 @@ export async function createBulkSessionSheets(
       await sheets.spreadsheets.values.update({
         spreadsheetId,
         range: `'${session.sessionTitle}'!A1`,
-        valueInputOption: 'USER_ENTERED',
+        valueInputOption: 'RAW',
         requestBody: {
           values: [headerRow1, headerRow2, ...dataRows],
         },
@@ -778,6 +783,18 @@ export async function createBulkSessionSheets(
         },
         fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
       },
+    })
+
+    // Let long festival names wrap within their date column.
+    session.dates.forEach((date, index) => {
+      if (!session.holidays?.has(date)) return
+      formatRequests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: 1, endRowIndex: 2, startColumnIndex: index + 2, endColumnIndex: index + 3 },
+          cell: { userEnteredFormat: { wrapStrategy: 'WRAP' } },
+          fields: 'userEnteredFormat.wrapStrategy',
+        },
+      })
     })
 
     // Left-align 'Name' column header in A2

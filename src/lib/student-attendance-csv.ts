@@ -21,6 +21,7 @@ export function studentAttendanceCsv(
   marks: ReportMark[],
   classes: Map<number, string>,
   classId?: number,
+  holidays: ReadonlyMap<string, string> = new Map(),
 ) {
   const byStudent = new Map<number, Map<string, ReportMark['status']>>()
   const columns = new Set<string>()
@@ -36,7 +37,7 @@ export function studentAttendanceCsv(
     byStudent.set(student_id, row)
   }
 
-  const slots = [...columns].sort()
+  const slots = [...columns, ...holidays.keys()].sort()
   // Keep unmarked active students and any former students with historical marks.
   const roster = students.filter(s => byStudent.has(s.id) ||
     (s.status === 'active' && (classId === undefined || s.class_id === classId)))
@@ -53,7 +54,8 @@ export function studentAttendanceCsv(
       ...slots.map(slot => row?.get(slot) ?? ''),
     ]
   })
-  const headers = ['Roll Number', 'Student Name', 'Class', 'Marked Periods', 'Present', 'Absent', 'Attendance %', ...slots]
+  const headers = ['Roll Number', 'Student Name', 'Class', 'Marked Periods', 'Present', 'Absent', 'Attendance %',
+    ...slots.map(slot => holidays.has(slot) ? slot + ' · ' + holidays.get(slot) : slot)]
   return {
     csv: '\uFEFF' + Papa.unparse([headers, ...rows], { escapeFormulae: true }),
     studentCount: roster.length,

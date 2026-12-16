@@ -3,6 +3,26 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { validStudentRange } from '@/lib/student-attendance-csv'
+
+export async function saveHoliday(date: string, name: string | null) {
+  if (!validStudentRange(date, date) || (name !== null && (typeof name !== 'string' || name.length > 100))) {
+    return { error: 'Choose a valid date and enter a festival name of up to 100 characters.' }
+  }
+  const db = await createClient()
+  const { data: { user } } = await db.auth.getUser()
+  if (!user) return { error: 'Sign in to manage holidays.' }
+  const { data: profile } = await db.from('profiles').select('role').eq('id', user.id).single()
+  if (profile?.role !== 'admin') return { error: 'Only admins can manage holidays.' }
+
+  const holidays = db.from('schedule_holidays')
+  const { error } = name === null
+    ? await holidays.delete().eq('date', date)
+    : await holidays.upsert({ date, name: name.trim() || 'Holiday' }).select('date').single()
+  if (error) return { error: error.message }
+  revalidatePath('/dashboard/admin/schedule')
+  return { success: true }
+}
 
 export async function getScheduleForDate(date: string, classId?: number) {
   const supabase = await createClient()

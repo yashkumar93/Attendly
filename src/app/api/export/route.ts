@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server'
+import Papa from 'papaparse'
 import { createClient } from '@/lib/supabase/server'
 import { readAll } from '@/lib/supabase/read-all'
 import { studentAttendanceCsv, validStudentRange, type ReportMark, type ReportStudent } from '@/lib/student-attendance-csv'
@@ -47,12 +48,22 @@ export async function POST(request: Request) {
 
     const body = await request.json()
     const { date, dateFrom, dateTo, classId, periodId, rangePeriodId, format = 'csv' } = body
+    if (format === 'student_csv' && !validStudentRange(dateFrom, dateTo)) {
+      return NextResponse.json({ error: 'Choose a valid start and end date in order.' }, { status: 400 })
+    }
+
+    const holidays = new Map<string, string>()
+    if (!periodId) {
+      let query = supabase.from('schedule_holidays').select('date, name').order('date')
+      if (dateFrom && dateTo) query = query.gte('date', dateFrom).lte('date', dateTo)
+      else if (date) query = query.eq('date', date)
+      const { data, error } = await query
+      if (error) throw new Error(error.message)
+      for (const day of data ?? []) holidays.set(day.date, day.name === 'Holiday' ? 'Holiday' : 'Holiday · ' + day.name)
+    }
 
     if (format === 'student_csv') {
       const { studentId } = body
-      if (!validStudentRange(dateFrom, dateTo)) {
-        return NextResponse.json({ error: 'Choose a valid start and end date in order.' }, { status: 400 })
-      }
       if ([studentId, classId].some(id => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) {
         return NextResponse.json({ error: 'Choose a valid class and student.' }, { status: 400 })
       }
@@ -75,12 +86,12 @@ export async function POST(request: Request) {
         readAll<Pick<Class, 'id' | 'class_name'>>(() => supabase.from('classes')
           .select('id, class_name').order('id').limit(1000)),
       ])
-      if (!marks.length || !students.length) {
+      if ((!marks.length && !holidays.size) || !students.length) {
         return NextResponse.json({ error: 'No attendance found. Try another date range or student.' }, { status: 404 })
       }
 
       const names = new Map(classes.map(c => [c.id, c.class_name]))
-      const { csv, studentCount } = studentAttendanceCsv(students, marks, names, classId)
+      const { csv, studentCount } = studentAttendanceCsv(students, marks, names, classId, holidays)
       const scope = studentId ? students[0].name : `${studentCount} students`
       const { error } = await supabase.from('export_logs').insert({
         scope_description: ['By student', scope, names.get(classId), `${dateFrom} to ${dateTo}`].filter(Boolean).join(' · '),
@@ -201,7 +212,7 @@ export async function POST(request: Request) {
         })
       }
 
-      if (sortedStudents.length === 0) {
+      if (sortedStudents.length === 0 && holidays.size === 0) {
         return NextResponse.json(
           { error: 'No students found for the selected scope.' },
           { status: 404 }
@@ -238,6 +249,7 @@ export async function POST(request: Request) {
           dates,
           students: sortedStudents,
           attendanceMap: periodAttendanceMap.get(p)!,
+          holidays,
         })
       }
 
@@ -318,7 +330,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
-    if (!records || records.length === 0) {
+    if (!records?.length && !holidays.size) {
       return NextResponse.json(
         { error: 'No attendance records found for the selected scope' },
         { status: 404 }
@@ -327,7 +339,7 @@ export async function POST(request: Request) {
 
     // Resolve human names for marked_by
     const markerIds = Array.from(
-      new Set((records as any[]).map((r: any) => r.marked_by).filter(Boolean))
+      new Set((records ?? []).map(r => r.marked_by).filter(Boolean))
     )
     const markerMap = new Map<string, string>()
     if (markerIds.length > 0) {
@@ -341,7 +353,7 @@ export async function POST(request: Request) {
     }
 
     // Map records to a unified row shape (removed Subject and Instructor, added Marked By)
-    const rows: AttendanceRow[] = (records as any[]).map((r: any) => {
+    const rows: AttendanceRow[] = (records ?? []).map(r => {
       const period = r.periods as any
       const student = r.students as any
       const cls = period?.classes as any
@@ -365,7 +377,7 @@ export async function POST(request: Request) {
 
     // Build scope description + sheet tab name
     const scopeParts: string[] = []
-    const firstPeriod = (records[0] as any)?.periods as any
+    const firstPeriod = records?.[0]?.periods as any
     if (periodId) {
       scopeParts.push(`${firstPeriod?.date} · P${firstPeriod?.period_number} (${firstPeriod?.start_time?.slice(0, 5)}–${firstPeriod?.end_time?.slice(0, 5)})`)
     } else if (date) {
@@ -389,12 +401,20 @@ export async function POST(request: Request) {
       ? `${dateFrom} to ${dateTo} (P${refPeriodData.period_number})`
       : `Attendance – ${scopeDesc}`
 
+    if (!isPivot) {
+      for (const [date, label] of holidays) rows.push({
+        date, status: 'Holiday', remark: label === 'Holiday' ? '' : label.slice('Holiday · '.length),
+        className: '', periodTime: '', periodType: '', studentName: '', rollNumber: '', markedBy: '', markedAt: '',
+      })
+      if (holidays.size) rows.sort((a, b) => a.date.localeCompare(b.date))
+    }
+
     // ── Google Sheets export ───────────────────────────────────────────────
     if (format === 'sheets') {
       let sheetUrl: string
       try {
         if (isPivot) {
-          sheetUrl = await createPivotAttendanceSheet(sheetTitle, rows)
+          sheetUrl = await createPivotAttendanceSheet(sheetTitle, rows, holidays)
         } else {
           sheetUrl = await createAttendanceSheet(sheetTitle, rows)
         }
@@ -422,7 +442,7 @@ export async function POST(request: Request) {
     // ── CSV export (default) ───────────────────────────────────────────────
     if (isPivot) {
       // Build pivot CSV: rows = students, columns = dates
-      const dateSet = new Set(rows.map((r) => r.date))
+      const dateSet = new Set([...rows.map(r => r.date), ...holidays.keys()])
       const dates = Array.from(dateSet).sort()
 
       const studentMap = new Map<string, { name: string; roll: string; className: string; periodTime: string }>()
@@ -456,7 +476,7 @@ export async function POST(request: Request) {
 
       const pivotHeaders = [
         'Roll No', 'Student Name', 'Class', 'Period',
-        ...dates.map(fmtDate),
+        ...dates.map(d => holidays.has(d) ? d + ' · ' + holidays.get(d) : fmtDate(d)),
         'Present', 'Absent', 'Attendance %',
       ]
 
@@ -506,9 +526,7 @@ export async function POST(request: Request) {
       r.studentName, r.rollNumber, r.status, r.markedBy, r.remark, r.markedAt,
     ])
 
-    const csv = [csvHeaders, ...csvRows]
-      .map((row) => row.map((cell: any) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-      .join('\n')
+    const csv = Papa.unparse([csvHeaders, ...csvRows], { quotes: true, escapeFormulae: true })
 
     const filename = periodId
       ? `attendance_${firstPeriod?.date}_${firstPeriod?.classes?.class_name?.replace(/\s+/g, '_') || 'period'}.csv`

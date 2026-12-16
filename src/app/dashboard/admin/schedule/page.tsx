@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect, useTransition } from 'react'
+import { useState, useEffect, useTransition, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { createPeriod, deletePeriod } from '@/app/actions/schedule'
+import { createPeriod, deletePeriod, saveHoliday } from '@/app/actions/schedule'
 import { ensureDailyPeriods, ensureDateRangePeriods } from '@/app/actions/auto-schedule'
 import { Modal, ConfirmModal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/ToastProvider'
@@ -41,22 +41,32 @@ export default function SchedulePage() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [addForClass, setAddForClass] = useState<number | null>(null)
   const [deletingPeriod, setDeletingPeriod] = useState<PeriodRow | null>(null)
+  const [holiday, setHoliday] = useState<string | null>(null)
+  const [showHolidayModal, setShowHolidayModal] = useState(false)
+  const [holidayError, setHolidayError] = useState('')
+  const requestVersion = useRef(0)
 
   const fetchAll = async () => {
+    const version = ++requestVersion.current
+    if (!date) return
     setLoading(true)
-    const [periodsRes, classesRes, subjectsRes, instructorsRes] = await Promise.all([
+    const [periodsRes, classesRes, subjectsRes, instructorsRes, holidayRes] = await Promise.all([
       supabase.from('periods').select('*, classes(class_name), subjects(subject_name), profiles(full_name)').eq('date', date).order('class_id').order('start_time'),
       supabase.from('classes').select('*').order('id'),
       supabase.from('subjects').select('*').order('subject_name'),
       supabase.from('profiles').select('*').eq('role', 'instructor').eq('is_active', true).order('full_name'),
+      supabase.from('schedule_holidays').select('name').eq('date', date).maybeSingle(),
     ])
+    if (version !== requestVersion.current) return
+    setHolidayError(holidayRes.error ? 'Could not load holidays for this date.' : '')
+    setHoliday(holidayRes.data?.name ?? null)
 
     const classesList = classesRes.data || []
     let periodsList = (periodsRes.data as PeriodRow[]) || []
 
     // Automatically ensure all classes have their 7 daily periods if not fully scheduled
     const expectedTotal = classesList.length * 7
-    if (classesList.length > 0 && periodsList.length < expectedTotal && date) {
+    if (!holidayRes.error && !holidayRes.data && classesList.length > 0 && periodsList.length < expectedTotal) {
       try {
         const autoRes = await ensureDailyPeriods(date)
         if (autoRes?.totalCreated && autoRes.totalCreated > 0) {
@@ -73,6 +83,7 @@ export default function SchedulePage() {
       }
     }
 
+    if (version !== requestVersion.current) return
     setPeriods(periodsList)
     if (classesRes.data) setClasses(classesRes.data)
     if (subjectsRes.data) setSubjects(subjectsRes.data)
@@ -98,7 +109,7 @@ export default function SchedulePage() {
           if (res.error) {
             showToast(res.error, 'error')
           } else if (res.skipped) {
-            showToast(`Skipped: ${res.reason}. Use Force Schedule to override.`, 'info')
+            showToast(res.reason || 'This date was skipped.', 'info')
           } else {
             showToast(res.message || 'Classes scheduled successfully', 'success')
             await fetchAll()
@@ -139,6 +150,19 @@ export default function SchedulePage() {
     })
   }
 
+  function updateHoliday(name: string | null) {
+    startTransition(async () => {
+      const result = await saveHoliday(date, name)
+      if (result.error) {
+        showToast(result.error, 'error')
+        return
+      }
+      setShowHolidayModal(false)
+      showToast(name === null ? 'Holiday removed' : 'Holiday saved')
+      await fetchAll()
+    })
+  }
+
   return (
     <div className="animate-fade-in space-y-6">
       {/* Header */}
@@ -154,7 +178,7 @@ export default function SchedulePage() {
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={() => setShowAutoScheduleModal(true)}
-            disabled={isScheduling || isPending}
+            disabled={isScheduling || isPending || loading || !date || !!holiday || !!holidayError}
             className="btn btn-secondary btn-has-leading-icon inline-flex items-center gap-2 border-primary/30 text-primary bg-info-light hover:bg-[#e0edff] enabled:active:scale-[0.96] transition-[background-color,border-color,transform] duration-150 ease-out font-medium text-sm"
             title="Automatically schedule all classes"
           >
@@ -169,6 +193,7 @@ export default function SchedulePage() {
           </button>
           <button
             onClick={() => { setShowAddModal(true); setAddForClass(null) }}
+            disabled={isPending || loading || !date || !!holiday || !!holidayError}
             className="btn btn-primary btn-has-leading-icon"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -190,7 +215,12 @@ export default function SchedulePage() {
               id="schedule-filter-date"
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              disabled={isPending || isScheduling}
+              onChange={(e) => {
+                requestVersion.current++
+                setLoading(true)
+                setDate(e.target.value)
+              }}
               className="input w-full sm:w-44"
             />
           </div>
@@ -213,19 +243,29 @@ export default function SchedulePage() {
             </div>
           )}
           <div className="flex-1" />
-          <div className="text-xs font-medium text-muted self-center">
-            <span className="font-semibold text-ink font-mono tabular-nums">{periods.length}</span> / 7 periods scheduled
-          </div>
+          <button type="button" className="btn btn-secondary w-full sm:w-auto"
+            disabled={!date || loading || isPending || isScheduling || !!holidayError}
+            onClick={() => setShowHolidayModal(true)}>
+            {holiday ? 'Edit holiday' : 'Mark as holiday'}
+          </button>
         </div>
       </div>
 
       {/* Schedule grid */}
-      {loading ? (
+      {holidayError ? <p role="alert" className="text-sm text-danger">{holidayError}</p> : !date ? (
+        <p className="text-sm text-muted">Choose a date to view the schedule.</p>
+      ) : loading ? (
         <div className="space-y-4">
           {[...Array(3)].map((_, i) => (
             <div key={i} className="card p-6 h-32 animate-pulse bg-surface-soft/60" />
           ))}
         </div>
+      ) : holiday ? (
+        <section className="card p-5 border-l-4 border-l-primary">
+          <p className="text-sm text-muted">{date} · All classes</p>
+          <h2 className="text-xl font-semibold text-ink break-words">{holiday}</h2>
+          <p className="mt-1 text-sm text-muted">Classes are closed for the holiday.</p>
+        </section>
       ) : (
         <div className="space-y-6 stagger-children">
           {displayClasses.map((cls) => {
@@ -333,6 +373,26 @@ export default function SchedulePage() {
           })}
         </div>
       )}
+
+      <Modal isOpen={showHolidayModal} onClose={() => { if (!isPending) setShowHolidayModal(false) }}
+        title={holiday ? 'Edit holiday' : 'Mark as holiday'}>
+        <form className="space-y-4" onSubmit={event => {
+          event.preventDefault()
+          updateHoliday(String(new FormData(event.currentTarget).get('name') ?? ''))
+        }}>
+          <p className="text-sm text-muted">{date} · All classes. Saving clears scheduled periods for this date if no attendance has been marked.</p>
+          <div>
+            <label className="label" htmlFor="festival-name">Festival or holiday name (optional)</label>
+            <input className="input" id="festival-name" name="name" maxLength={100}
+              defaultValue={holiday === 'Holiday' ? '' : holiday ?? ''} placeholder="Holiday" />
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            {holiday && <button type="button" className="btn btn-secondary" disabled={isPending}
+              onClick={() => updateHoliday(null)}>Remove holiday</button>}
+            <button className="btn btn-primary" disabled={isPending}>{isPending ? 'Saving…' : 'Save holiday'}</button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Auto-schedule Modal */}
       <Modal

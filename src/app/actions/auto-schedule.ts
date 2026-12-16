@@ -23,6 +23,10 @@ export async function ensureDailyPeriods(
   }
 
   const adminClient = createAdminClient()
+  const { data: holiday, error: holidayError } = await adminClient
+    .from('schedule_holidays').select('name').eq('date', dateStr).maybeSingle()
+  if (holidayError) return { error: 'Could not check the holiday schedule.' }
+  if (holiday) return { skipped: true, reason: 'Holiday · ' + holiday.name, date: dateStr }
 
   // Fetch all active classes
   const { data: classes, error: classErr } = await adminClient
