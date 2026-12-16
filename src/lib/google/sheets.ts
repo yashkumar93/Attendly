@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { google } from 'googleapis'
+import { google, type sheets_v4 } from 'googleapis'
 
 /**
  * Creates an authenticated Google Sheets + Drive client using the
@@ -581,17 +581,19 @@ export async function createBulkSessionSheets(
 
   const spreadsheetId = extractSpreadsheetId(masterSpreadsheetEnv)
 
-  let meta
-  try {
-    meta = await sheets.spreadsheets.get({ spreadsheetId })
-  } catch (err) {
-    throw new Error(
-      `Failed to access master spreadsheet (${spreadsheetId}): ${googleErrMsg(err)}. ` +
-      'Please ensure the Google Sheet is shared with your service account as Editor.'
-    )
+  let existingSheets: sheets_v4.Schema$Sheet[] = []
+  if (!createNewTabs) {
+    try {
+      const { data } = await sheets.spreadsheets.get({ spreadsheetId })
+      existingSheets = data.sheets ?? []
+    } catch (err) {
+      throw new Error(
+        `Failed to access master spreadsheet (${spreadsheetId}): ${googleErrMsg(err)}. ` +
+        'Please ensure the Google Sheet is shared with your service account as Editor.'
+      )
+    }
   }
 
-  const existingSheets = meta.data.sheets || []
   const existingSheetMap = new Map<string, {
     sheetId: number
     rowCount?: number
@@ -609,29 +611,45 @@ export async function createBulkSessionSheets(
     }
   }
 
-  // 1. Ensure all session sheets exist
-  for (const s of sessions) {
-    if (createNewTabs || !existingSheetMap.has(s.sessionTitle)) {
-      try {
-        const addRes = await sheets.spreadsheets.batchUpdate({
-          spreadsheetId,
-          requestBody: {
-            requests: [{ addSheet: { properties: {
-              title: s.sessionTitle,
-              gridProperties: {
-                rowCount: Math.max(s.students.length + 2, 3),
-                columnCount: Math.max(s.dates.length + 2, 3),
-              },
-            } } }],
-          },
-        })
-        const newSheetId = addRes.data.replies?.[0]?.addSheet?.properties?.sheetId
-        if (newSheetId == null) throw new Error('Google Sheets did not return a tab ID.')
-        existingSheetMap.set(s.sessionTitle, { sheetId: newSheetId })
-      } catch (err) {
-        throw new Error(`Failed to create session tab "${s.sessionTitle}": ${googleErrMsg(err)}`)
-      }
+  // Prepare all tabs and expand existing grids before writing values.
+  const missingSessions = sessions.filter(session => createNewTabs || !existingSheetMap.has(session.sessionTitle))
+  const preparationRequests: sheets_v4.Schema$Request[] = missingSessions.map(session => ({
+    addSheet: { properties: {
+      title: session.sessionTitle,
+      gridProperties: {
+        rowCount: Math.max(session.students.length + 2, 3),
+        columnCount: Math.max(session.dates.length + 2, 3),
+      },
+    } },
+  }))
+  if (!createNewTabs) {
+    for (const session of sessions) {
+      const sheet = existingSheetMap.get(session.sessionTitle)
+      if (!sheet) continue
+      const rowCount = Math.max(sheet.rowCount ?? 0, session.students.length + 2, 3)
+      const columnCount = Math.max(sheet.columnCount ?? 0, session.dates.length + 2, 3)
+      if (rowCount === sheet.rowCount && columnCount === sheet.columnCount) continue
+      preparationRequests.push({
+        updateSheetProperties: {
+          properties: { sheetId: sheet.sheetId, gridProperties: { rowCount, columnCount } },
+          fields: 'gridProperties.rowCount,gridProperties.columnCount',
+        },
+      })
     }
+  }
+
+  if (preparationRequests.length) {
+    const result = await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: { requests: preparationRequests },
+    }).catch((error: unknown) => {
+      throw new Error(`Could not prepare session tabs: ${googleErrMsg(error)}`)
+    })
+    missingSessions.forEach((session, index) => {
+      const sheetId = result.data.replies?.[index]?.addSheet?.properties?.sheetId
+      if (sheetId == null) throw new Error(`Google Sheets did not return a tab ID for "${session.sessionTitle}".`)
+      existingSheetMap.set(session.sessionTitle, { sheetId })
+    })
   }
 
   // Delete untouched default 'Sheet1' if present
@@ -657,6 +675,30 @@ export async function createBulkSessionSheets(
         sendNotificationEmail: false,
       })
     } catch { /* ignore if already shared */ }
+  }
+
+  const sheetRange = (title: string) => "'" + title.replaceAll("'", "''") + "'"
+  if (!createNewTabs) {
+    const existingTitles = new Set(existingSheets.map(sheet => sheet.properties?.title))
+    const ranges = sessions.filter(session => existingTitles.has(session.sessionTitle))
+      .map(session => sheetRange(session.sessionTitle))
+    if (ranges.length) {
+      await sheets.spreadsheets.values.batchClear({ spreadsheetId, requestBody: { ranges } })
+    }
+  }
+
+  const pendingValues: sheets_v4.Schema$ValueRange[] = []
+  const pendingFormatting: sheets_v4.Schema$Request[] = []
+  let pendingValueBytes = 0
+  const maxBatchBytes = 1_500_000
+  const writeValues = async () => {
+    if (!pendingValues.length) return
+    await sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId,
+      requestBody: { valueInputOption: 'RAW', data: pendingValues },
+    })
+    pendingValues.length = 0
+    pendingValueBytes = 0
   }
 
   const sessionSheetIds: number[] = []
@@ -686,43 +728,19 @@ export async function createBulkSessionSheets(
     const totalCols = headerRow2.length
     const totalRows = Math.max(3, 2 + dataRows.length)
 
-    // Clear any previous values on this sheet tab
-    if (!createNewTabs) {
-      const rowCount = Math.max(sheetInfo.rowCount ?? 0, totalRows)
-      const columnCount = Math.max(sheetInfo.columnCount ?? 0, totalCols)
-      if ((sheetInfo.rowCount && rowCount > sheetInfo.rowCount) ||
-          (sheetInfo.columnCount && columnCount > sheetInfo.columnCount)) {
-        await sheets.spreadsheets.batchUpdate({
-          spreadsheetId,
-          requestBody: { requests: [{ updateSheetProperties: {
-            properties: { sheetId, gridProperties: { rowCount, columnCount } },
-            fields: 'gridProperties.rowCount,gridProperties.columnCount',
-          } }] },
-        })
-      }
-      await sheets.spreadsheets.values.clear({
-        spreadsheetId,
-        range: `'${session.sessionTitle}'`,
-      })
+    const range = {
+      range: `${sheetRange(session.sessionTitle)}!A1`,
+      values: [headerRow1, headerRow2, ...dataRows],
     }
-
-    // Write grid values
-    try {
-      await sheets.spreadsheets.values.update({
-        spreadsheetId,
-        range: `'${session.sessionTitle}'!A1`,
-        valueInputOption: 'RAW',
-        requestBody: {
-          values: [headerRow1, headerRow2, ...dataRows],
-        },
-      })
-    } catch (err) {
-      throw new Error(`Failed to write data to tab "${session.sessionTitle}": ${googleErrMsg(err)}`)
-    }
+    const bytes = Buffer.byteLength(JSON.stringify(range)) + 1
+    // Keep combined requests small. An oversized individual tab still gets its own request.
+    if (pendingValueBytes + bytes > maxBatchBytes) await writeValues()
+    pendingValues.push(range)
+    pendingValueBytes += bytes
 
     // Format sheet
     const orange = { red: 0.984, green: 0.549, blue: 0.0 } // #FB8C00 vibrant orange matching screenshot
-    const formatRequests: any[] = []
+    const formatRequests: sheets_v4.Schema$Request[] = []
 
     // Ensure tab index is ordered properly (1st Session -> 2nd Session -> ...)
     formatRequests.push({
@@ -1043,15 +1061,15 @@ export async function createBulkSessionSheets(
       },
     })
 
-    try {
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId,
-        requestBody: { requests: formatRequests },
-      })
-    } catch (formatErr) {
-      console.error(`[Sheets] Failed to format tab "${session.sessionTitle}":`, formatErr)
-      throw new Error(`Failed to format tab "${session.sessionTitle}": ${googleErrMsg(formatErr)}`)
-    }
+    pendingFormatting.push(...formatRequests)
+  }
+
+  await writeValues()
+  if (pendingFormatting.length) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: { requests: pendingFormatting },
+    })
   }
 
   const primarySheetId = sessionSheetIds[0] ?? 0
