@@ -1,10 +1,18 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useReducer } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { readAll } from '@/lib/supabase/read-all'
 import { useToast } from '@/components/ui/ToastProvider'
 import { EmptyState } from '@/components/ui/EmptyState'
-import type { Class, ExportLog } from '@/lib/types/database'
+import type { Class, ExportLog, Period, Student } from '@/lib/types/database'
+
+const scopes = { single_date: 'Single date', date_range: 'Date range', student_csv: 'By student' } as const
+type StudentOption = Pick<Student, 'id' | 'name' | 'roll_number' | 'class_id'>
+
+type PeriodOption = Pick<Period, 'id' | 'start_time' | 'end_time' | 'period_number'> & {
+  subjects: { subject_name: string } | null
+}
 
 export default function ExportPage() {
   const supabase = createClient()
@@ -16,84 +24,76 @@ export default function ExportPage() {
   const [logsLoading, setLogsLoading] = useState(true)
 
   // Export scope
-  const [scopeType, setScopeType] = useState<'single_date' | 'date_range'>('single_date')
+  const [scopeType, setScopeType] = useState<keyof typeof scopes>('single_date')
+  const byStudent = scopeType === 'student_csv'
+  const [studentId, setStudentId] = useState<number | ''>('')
+  const [roster, setRoster] = useState<StudentOption[] | 'error' | null>(null)
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [classId, setClassId] = useState<number | ''>('')
   const [periodId, setPeriodId] = useState<number | ''>('')
-  const [availablePeriods, setAvailablePeriods] = useState<any[]>([])  // for single date
-  const [rangeperiods, setRangePeriods] = useState<any[]>([])           // distinct periods for date range
-  const [periodsLoading, setPeriodsLoading] = useState(false)
-  const [rangePeriodId, setRangePeriodId] = useState<number | ''>('')   // period filter for date range
-  const [rangePeriodLoading, setRangePeriodLoading] = useState(false)
+  const [periods, setPeriods] = useState<PeriodOption[] | null>(null)
+  const [historyVersion, refreshHistory] = useReducer(n => n + 1, 0)
 
   useEffect(() => {
-    supabase.from('classes').select('*').order('id').then(({ data }: any) => {
+    supabase.from('classes').select('*').order('id').then(({ data }: { data: Class[] | null }) => {
       if (data) setClasses(data)
     })
-    fetchLogs()
   }, [supabase])
 
-  // Load periods for single-date mode
   useEffect(() => {
-    if (scopeType === 'single_date' && date) {
-      setPeriodsLoading(true)
-      supabase
-        .from('periods')
-        .select('id, start_time, end_time, period_type, period_number, subjects(subject_name), profiles(full_name)')
-        .eq('date', date)
-        .order('period_number')
-        .then(({ data }: any) => {
-          setAvailablePeriods((data as any[]) || [])
-          setPeriodsLoading(false)
-        })
-    } else {
-      setPeriodId('')
-      setAvailablePeriods([])
-    }
-  }, [date, scopeType, supabase])
+    let cancelled = false
+    supabase.from('export_logs').select('*').order('exported_at', { ascending: false }).limit(20)
+      .then(({ data }: { data: ExportLog[] | null }) => {
+        if (cancelled) return
+        if (data) setExportLogs(data)
+        setLogsLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [supabase, historyVersion])
 
-  // Load distinct period slots for date-range mode
   useEffect(() => {
-    if (scopeType === 'date_range' && dateFrom && dateTo) {
-      setRangePeriodLoading(true)
-      supabase
-        .from('periods')
-        .select('id, period_number, start_time, end_time, period_type, subjects(subject_name)')
-        .gte('date', dateFrom)
-        .lte('date', dateTo)
-        .order('period_number')
-        .then(({ data }: any) => {
-          // Deduplicate by period_number + subject — user picks a slot, not a specific date's period
-          const seen = new Set<string>()
-          const unique: any[] = []
-          for (const p of (data as any[]) || []) {
-            const key = `${p.period_number}::${p.subjects?.subject_name || ''}::${p.start_time}`
-            if (!seen.has(key)) {
-              seen.add(key)
-              unique.push(p)
-            }
-          }
-          setRangePeriods(unique)
-          setRangePeriodLoading(false)
-        })
-    } else {
-      setRangePeriodId('')
-      setRangePeriods([])
-    }
-  }, [dateFrom, dateTo, scopeType, supabase])
+    if (!byStudent) return
+    let cancelled = false
+    readAll<StudentOption>(() => supabase.from('students')
+      .select('id, name, roll_number, class_id').order('id').limit(1000))
+      .then(students => {
+        const sort = new Intl.Collator('en', { numeric: true })
+        if (!cancelled) setRoster(students.sort((a, b) => sort.compare(a.roll_number, b.roll_number)))
+      })
+      .catch(() => { if (!cancelled) setRoster('error') })
+    return () => { cancelled = true }
+  }, [byStudent, supabase])
 
-  const fetchLogs = async () => {
-    setLogsLoading(true)
-    const { data } = await supabase
-      .from('export_logs')
-      .select('*')
-      .order('exported_at', { ascending: false })
-      .limit(20)
-    if (data) setExportLogs(data)
-    setLogsLoading(false)
+  function resetPeriod() {
+    setPeriodId('')
+    setPeriods(null)
   }
+
+  useEffect(() => {
+    if (scopeType === 'student_csv') return
+    const single = scopeType === 'single_date'
+    if (single ? !date : !dateFrom || !dateTo || dateFrom > dateTo) return
+    let cancelled = false
+    const query = supabase.from('periods')
+      .select('id, start_time, end_time, period_number, subjects(subject_name)')
+      .order('period_number')
+    const filtered = single ? query.eq('date', date) : query.gte('date', dateFrom).lte('date', dateTo)
+    filtered.then(({ data }: { data: PeriodOption[] | null }) => {
+      if (cancelled) return
+      // Keep one representative of each recurring period for the range picker.
+      const seen = new Set<string>()
+      setPeriods((data ?? []).filter(p => {
+        if (single) return true
+        const key = [p.period_number, p.subjects?.subject_name, p.start_time].join('::')
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      }))
+    })
+    return () => { cancelled = true }
+  }, [date, dateFrom, dateTo, scopeType, supabase])
 
   const buildBody = (format: 'csv' | 'sheets') => {
     const body: Record<string, unknown> = { format }
@@ -103,20 +103,22 @@ export default function ExportPage() {
     } else {
       body.dateFrom = dateFrom
       body.dateTo = dateTo
-      // For date-range mode, send period_number + time filter instead of a specific period ID
-      if (rangePeriodId) body.rangePeriodId = rangePeriodId
+      if (byStudent) {
+        body.format = 'student_csv'
+        if (studentId) body.studentId = studentId
+      } else if (periodId) body.rangePeriodId = periodId
     }
     if (classId) body.classId = classId
     return body
   }
 
   const validate = () => {
-    if (scopeType === 'date_range' && (!dateFrom || !dateTo)) {
+    if (scopeType !== 'single_date' && (!dateFrom || !dateTo)) {
       showToast('Select both a start and end date to continue.', 'error')
       return false
     }
-    if (scopeType === 'date_range' && dateFrom && dateTo && dateFrom > dateTo) {
-      showToast('Start date must be before end date.', 'error')
+    if (scopeType !== 'single_date' && dateFrom > dateTo) {
+      showToast('End date must be on or after the start date.', 'error')
       return false
     }
     return true
@@ -137,11 +139,13 @@ export default function ExportPage() {
         return
       }
       const blob = await res.blob()
-      const selectedPeriod = rangeperiods.find(p => p.id === rangePeriodId)
+      const selectedPeriod = scopeType === 'date_range' ? periods?.find(p => p.id === periodId) : undefined
       const periodLabel = selectedPeriod
         ? `_P${selectedPeriod.period_number}${selectedPeriod.subjects?.subject_name ? '_' + selectedPeriod.subjects.subject_name.replace(/\s+/g, '') : ''}`
         : (periodId ? `_period-${periodId}` : '')
-      const filename = scopeType === 'single_date'
+      const filename = byStudent
+        ? res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? `attendance-by-student-${dateFrom}-to-${dateTo}.csv`
+        : scopeType === 'single_date'
         ? `attendance-${date}${periodLabel}.csv`
         : `attendance-${dateFrom}-to-${dateTo}${periodLabel}.csv`
       const url = window.URL.createObjectURL(blob)
@@ -153,7 +157,7 @@ export default function ExportPage() {
       window.URL.revokeObjectURL(url)
       a.remove()
       showToast('CSV downloaded')
-      fetchLogs()
+      refreshHistory()
     } catch {
       showToast('Unable to download CSV. Please try again.', 'error')
     } finally {
@@ -177,7 +181,7 @@ export default function ExportPage() {
       }
       window.open(json.url, '_blank')
       showToast('Google Sheet created')
-      fetchLogs()
+      refreshHistory()
     } catch {
       showToast('Unable to export to Google Sheets. Verify your Google credentials and try again.', 'error')
     } finally {
@@ -220,7 +224,7 @@ export default function ExportPage() {
       }
       window.open(json.url, '_blank')
       showToast(`${json.tabCount} session sheets created`)
-      fetchLogs()
+      refreshHistory()
     } catch {
       showToast('Unable to bulk export. Please try again.', 'error')
     } finally {
@@ -238,8 +242,8 @@ export default function ExportPage() {
           <h1 className="register-heading">
             Export attendance
           </h1>
-          <p className="text-muted text-sm mt-1 max-w-prose text-pretty">
-            Download attendance archives as CSV or publish live to synchronized Google Sheets
+          <p className="hidden sm:block text-muted text-sm mt-1 max-w-prose text-pretty">
+            Download attendance by student, date or period, or export to Google Sheets.
           </p>
         </div>
       </div>
@@ -248,26 +252,33 @@ export default function ExportPage() {
       <div className="card p-6 sm:p-8">
         <h2 className="text-lg font-semibold text-ink mb-4">Export scope</h2>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Scope type toggle */}
-          <div className="flex gap-1.5 p-1 bg-surface-soft border border-hairline rounded-md w-fit">
-            {(['single_date', 'date_range'] as const).map((t) => (
+          <div className="flex gap-1 p-1 bg-surface-soft border border-hairline rounded-md w-full sm:w-fit">
+            {(Object.keys(scopes) as (keyof typeof scopes)[]).map((t) => (
               <button
                 key={t}
-                onClick={() => setScopeType(t)}
-                className={`px-3.5 py-1.5 rounded-sm text-xs font-medium transition-colors duration-150 ease-out ${
+                aria-pressed={scopeType === t}
+                onClick={() => {
+                  if (t === scopeType) return
+                  resetPeriod()
+                  setScopeType(t)
+                  setStudentId('')
+                  setRoster(null)
+                }}
+                className={`flex-1 sm:flex-none px-1 sm:px-3.5 py-2 rounded-sm text-xs font-medium transition-colors duration-150 ease-out ${
                   scopeType === t
                     ? 'bg-canvas text-ink shadow-sm border border-hairline'
                     : 'text-muted hover:text-ink'
                 }`}
               >
-                {t === 'single_date' ? 'Single Date' : 'Date Range'}
+                {scopes[t]}
               </button>
             ))}
           </div>
 
           {/* Date inputs */}
-          <div className="flex flex-col sm:flex-row gap-4 flex-wrap items-stretch sm:items-start">
+          <div className={byStudent ? 'grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_auto_1.5fr]' : 'flex flex-col sm:flex-row gap-4 flex-wrap items-stretch sm:items-start'}>
             {scopeType === 'single_date' ? (
               <>
                 <div className="w-full sm:w-auto">
@@ -276,7 +287,7 @@ export default function ExportPage() {
                     id="export-date"
                     type="date"
                     value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                    onChange={e => { resetPeriod(); setDate(e.target.value) }}
                     className="input w-full sm:w-48"
                   />
                 </div>
@@ -286,17 +297,17 @@ export default function ExportPage() {
                     id="export-period"
                     value={periodId}
                     onChange={(e) => setPeriodId(e.target.value ? parseInt(e.target.value) : '')}
-                    disabled={periodsLoading}
+                    disabled={!periods}
                     className="input w-full sm:w-72"
                   >
                     <option value="">All Periods (Entire Day)</option>
-                    {availablePeriods.map((p) => (
+                    {periods?.map((p) => (
                       <option key={p.id} value={p.id}>
                         P{p.period_number}: {p.subjects?.subject_name || 'Unassigned'} ({p.start_time?.slice(0, 5)} – {p.end_time?.slice(0, 5)})
                       </option>
                     ))}
                   </select>
-                  {availablePeriods.length === 0 && !periodsLoading && (
+                  {periods?.length === 0 && (
                     <p className="text-[11px] text-accent-amber mt-1">No periods scheduled on this date.</p>
                   )}
                 </div>
@@ -304,24 +315,24 @@ export default function ExportPage() {
             ) : (
               <>
                 <div className="w-full sm:w-auto">
-                  <label htmlFor="export-date-from" className="label">From</label>
-                  <input id="export-date-from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="input w-full sm:w-48" />
+                  <label htmlFor="export-date-from" className="label">Start date</label>
+                  <input id="export-date-from" type="date" value={dateFrom} onChange={e => { resetPeriod(); setDateFrom(e.target.value) }} className="input w-full sm:w-48" />
                 </div>
                 <div className="w-full sm:w-auto">
-                  <label htmlFor="export-date-to" className="label">To</label>
-                  <input id="export-date-to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="input w-full sm:w-48" />
+                  <label htmlFor="export-date-to" className="label">End date</label>
+                  <input id="export-date-to" type="date" value={dateTo} onChange={e => { resetPeriod(); setDateTo(e.target.value) }} className="input w-full sm:w-48" />
                 </div>
-                <div className="w-full sm:w-auto">
+                {!byStudent && <div className="w-full sm:w-auto">
                   <label htmlFor="export-range-period" className="label">Period (optional)</label>
                   <select
                     id="export-range-period"
-                    value={rangePeriodId}
-                    onChange={(e) => setRangePeriodId(e.target.value ? parseInt(e.target.value) : '')}
-                    disabled={rangePeriodLoading || (!dateFrom || !dateTo)}
+                    value={periodId}
+                    onChange={(e) => setPeriodId(e.target.value ? parseInt(e.target.value) : '')}
+                    disabled={!periods}
                     className="input w-full sm:w-80"
                   >
                     <option value="">All Periods (Entire Range)</option>
-                    {rangeperiods.map((p) => (
+                    {periods?.map((p) => (
                       <option key={p.id} value={p.id}>
                         P{p.period_number}: {p.subjects?.subject_name || 'Unassigned'} ({p.start_time?.slice(0, 5)} – {p.end_time?.slice(0, 5)})
                       </option>
@@ -329,25 +340,28 @@ export default function ExportPage() {
                   </select>
                   {!dateFrom || !dateTo ? (
                     <p className="text-[11px] text-muted mt-1">Select a date range first to filter by period.</p>
-                  ) : rangeperiods.length === 0 && !rangePeriodLoading ? (
+                  ) : periods?.length === 0 ? (
                     <p className="text-[11px] text-muted mt-1">No periods found in this date range.</p>
-                  ) : rangePeriodId ? (
+                  ) : periodId ? (
                     <p className="text-[11px] text-primary mt-1.5 flex items-center gap-1 font-medium">
                       <span>✓</span>
                       <span>Matrix format: Student rows × date columns with Present/Absent counts &amp; % rate.</span>
                     </p>
                   ) : null}
-                </div>
+                </div>}
               </>
             )}
 
             {classes.length > 1 && (
-              <div className="w-full sm:w-auto">
-                <label htmlFor="export-class" className="label">Class (optional)</label>
+              <div className="min-w-0 w-full sm:w-auto">
+                <label htmlFor="export-class" className="label">Class</label>
                 <select
                   id="export-class"
                   value={classId}
-                  onChange={(e) => setClassId(e.target.value ? parseInt(e.target.value) : '')}
+                  onChange={(e) => {
+                    setClassId(e.target.value ? parseInt(e.target.value) : '')
+                    setStudentId('')
+                  }}
                   className="input w-full sm:w-48"
                 >
                   <option value="">All Classes</option>
@@ -357,12 +371,34 @@ export default function ExportPage() {
                 </select>
               </div>
             )}
+            {byStudent && (
+              <div className={classes.length > 1 ? 'min-w-0' : 'min-w-0 sm:col-span-2'}>
+                <label htmlFor="export-student" className="label">Student</label>
+                <select id="export-student" className="input" value={studentId}
+                  disabled={!Array.isArray(roster)}
+                  onChange={e => setStudentId(e.target.value ? Number(e.target.value) : '')}>
+                  <option value="">{roster === null ? 'Loading students…' : 'All students'}</option>
+                  {Array.isArray(roster) && roster.filter(s => !classId || s.class_id === classId).map(s => (
+                    <option key={s.id} value={s.id}>
+                      {s.roll_number} · {s.name}
+                      {!classId && classes.length > 1 && ` · ${classes.find(c => c.id === s.class_id)?.class_name ?? s.class_id}`}
+                    </option>
+                  ))}
+                </select>
+                {roster === 'error' && <p role="alert" className="text-sm text-danger mt-1">Couldn’t load students. Refresh to try again.</p>}
+              </div>
+            )}
           </div>
 
           {/* Export buttons */}
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className={byStudent ? 'flex flex-col items-start gap-3 sm:gap-5' : 'flex flex-wrap gap-3 pt-2'}>
+            {byStudent && (
+              <p className="order-last sm:order-first text-sm text-muted max-w-prose">
+                Each row shows one student’s marks, totals and attendance percentage. Unmarked periods don’t count.
+              </p>
+            )}
             {/* Primary Action Blue CTA for Google Sheets */}
-            <button
+            {!byStudent && <button
               id="export-sheets-btn"
               onClick={handleSheets}
               disabled={isLoading}
@@ -384,10 +420,10 @@ export default function ExportPage() {
                   Export to Google Sheets
                 </>
               )}
-            </button>
+            </button>}
 
             {/* Bulk export: one sub-sheet per period per date */}
-            {((scopeType === 'single_date' && !periodId) || (scopeType === 'date_range' && !rangePeriodId)) && (
+            {(!byStudent && !periodId) && (
               <button
                 id="export-bulk-sheets-btn"
                 onClick={handleBulkSheets}
@@ -417,8 +453,8 @@ export default function ExportPage() {
             <button
               id="export-csv-btn"
               onClick={handleCSV}
-              disabled={isLoading}
-              className="btn btn-secondary btn-lg"
+              disabled={isLoading || (byStudent && !Array.isArray(roster))}
+              className={byStudent ? 'btn btn-primary btn-lg w-full sm:w-auto' : 'btn btn-secondary btn-lg'}
             >
               {loading === 'csv' ? (
                 <>
@@ -433,14 +469,14 @@ export default function ExportPage() {
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
                   </svg>
-                  Download CSV
+                  {byStudent ? 'Download student CSV' : 'Download CSV'}
                 </>
               )}
             </button>
           </div>
 
           {/* Bulk export info callout */}
-          {((scopeType === 'single_date' && !periodId) || (scopeType === 'date_range' && !rangePeriodId)) && (
+          {(!byStudent && !periodId) && (
             <div className="rounded-lg border border-hairline bg-surface-soft p-4 text-xs text-muted leading-relaxed flex items-start gap-2.5">
               <svg className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 6.878V6a2.25 2.25 0 012.25-2.25h7.5A2.25 2.25 0 0118 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 9v.878m13.5-3A2.25 2.25 0 0119.5 9v.878m0 0a2.246 2.246 0 00-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0121 12v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6c0-1.007.662-1.862 1.574-2.147" />
@@ -452,14 +488,14 @@ export default function ExportPage() {
           )}
 
           {/* Info callout */}
-          <div className="rounded-lg border border-hairline bg-surface-soft p-4 text-xs text-muted leading-relaxed flex items-start gap-2.5">
+          {!byStudent && <div className="rounded-lg border border-hairline bg-surface-soft p-4 text-xs text-muted leading-relaxed flex items-start gap-2.5">
             <svg className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
             </svg>
             <div>
               <strong className="text-ink">Google Sheets export</strong> publishes an organized spreadsheet with styled columns, student rosters, and color-coded status highlights shared with the authenticated Google service account.
             </div>
-          </div>
+          </div>}
         </div>
       </div>
 

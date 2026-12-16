@@ -42,6 +42,45 @@
 .summary { display: flex; flex-wrap: wrap; gap: 15px 50px; margin: 0 0 20px; }
 .summary dt { font-size: 13px; font-weight: 550; }
 .summary dd { font-size: 28px; font-weight: 600; line-height: 1.4; letter-spacing: -.04em; }
+.studentLink { color: var(--primary); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:global(.dark) .studentLink { color: var(--primary-on-dark); }
+.studentLink .person { width: fit-content; }
+.search { display: grid; gap: 6px; max-width: 32rem; margin: 18px 0 24px; font-size: 14px; font-weight: 550; }
+.recordHeader { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; overflow-wrap: anywhere; }
+.recordHeader p { margin: 5px 0 0; }
+.recordHeader a { display: inline-block; margin-inline-start: 16px; }
+.monthPicker { display: flex; align-items: stretch; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 7px; }
+.monthPicker input { padding: 0 10px; min-width: 0; font-size: 15px; font-weight: 600; color: var(--ink); border-inline: 1px solid var(--hairline); }
+.monthPicker button { width: 40px; height: 40px; font-size: 24px; line-height: 1; cursor: pointer; }
+.monthPicker button:disabled { opacity: .35; cursor: default; }
+.monthPicker button:enabled:hover { background: var(--surface-pearl); }
+.monthStats { display: flex; flex-wrap: wrap; gap: 16px clamp(30px, 5vw, 88px); padding: 15px 0; margin-bottom: 24px; border-block: 1px solid var(--hairline); }
+.monthStats dt { color: var(--muted); font-size: 14px; font-weight: 550; }
+.monthStats dd { font-weight: 620; font-size: 30px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.monthLayout { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(230px, 1fr); gap: 28px; align-items: start; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 2px solid var(--ink); gap: 1px; background: var(--hairline); border-bottom: 1px solid var(--hairline); }
+.weekday { padding: 9px 0; background: var(--canvas-parchment); color: var(--muted); font-size: 13px; text-align: center; font-weight: 550; }
+.outside { background: var(--canvas-parchment); }
+.date { display: flex; flex-direction: column; gap: 3px; align-items: center; padding: 7px 0; min-height: 64px; background: var(--canvas); color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+button.date { cursor: pointer; font-weight: 600; color: var(--ink); }
+button.date:hover { background: var(--surface-pearl); }
+.date[aria-pressed="true"] { background: var(--primary-light); box-shadow: inset 0 0 0 2px var(--primary); }
+.date:focus-visible { z-index: 1; }
+.monthLayout [data-state] { padding: 2px 7px; font-size: 12px; border-radius: 4px; font-weight: 600; }
+.monthLayout [data-state="Present"] { color: var(--success-foreground); background: var(--success-light); }
+.monthLayout [data-state="Absent"] { color: var(--danger-foreground); background: var(--danger-light); }
+.monthLayout [data-state="Partial"] { color: var(--warning-foreground); background: var(--warning-light); }
+.section .calendarKey { margin-top: 12px; font-size: 13px; }
+.dayDetails { border-top: 2px solid var(--ink); padding-top: 10px; overflow-wrap: anywhere; font-size: 14px; }
+.dayDetails h3 { font-weight: 620; font-size: 17px; letter-spacing: -.02em; }
+.dayDetails p { margin: 3px 0 10px; }
+.dayDetails li { padding: 11px 0; border-top: 1px solid var(--hairline); }
+.dayDetails li p { margin: 6px 0 0; white-space: pre-wrap; }
+.dayDetails small { color: var(--muted); }
+.periodTitle { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+@media (max-width: 850px), (min-width: 1024px) and (max-width: 1110px) {
+  .monthLayout { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
 @media (max-width: 680px) {
   .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin: 12px 0 22px; }
   .nav a { font-size: 13px; }
@@ -52,4 +91,14 @@
   .table { font-size: 13px; }
   .table td, .table th { padding: 9px 7px; }
   .table td:first-child { white-space: nowrap; }
+  .monthStats { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr 1fr; gap: 6px; margin-bottom: 16px; padding: 10px 0; }
+  .monthStats dt { font-size: 12px; }
+  .monthStats dd { font-size: 22px; }
+  .monthStats div { display: flex; flex-direction: column; justify-content: space-between; }
+  .recordHeader { margin-bottom: 14px; }
+  .monthPicker { width: 100%; }
+  .monthPicker input { flex: 1; text-align: center; }
+  .date { padding: 4px 0; min-height: 49px; font-size: 13px; }
+  .date [data-state] { padding: 1px 4px; font-size: 11px; }
+  .weekday { font-size: 12px; }
 }

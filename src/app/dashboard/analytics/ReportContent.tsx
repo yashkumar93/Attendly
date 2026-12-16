@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import type { AnalyticsReport } from '@/app/actions/analytics'
 import { attendanceRate, DECLINE_POINTS } from '@/lib/attendance-analytics'
+import { StudentRecord } from './StudentRecord'
 import styles from './analytics.module.css'
 
 type Data<V> = Extract<AnalyticsReport, { view: V }>['data']
@@ -39,6 +41,31 @@ function person(name: string, roll: string) {
   return <span className={styles.person}>{name}<small>{roll}</small></span>
 }
 
+function studentLink(student: {id: number; name: string; roll_number: string}) {
+  return <Link className={styles.studentLink} href={'?view=student&id=' + student.id} prefetch={false}>
+    {person(student.name, student.roll_number)}
+  </Link>
+}
+
+function Individual({data}: {data: Data<'student'>}) {
+  const [query, setQuery] = useState('')
+  if (data.student) return <StudentRecord student={data.student} marks={data.marks} />
+  if (data.requested) return <p className={styles.notice}>This student is unavailable. <Link href="?view=student">Choose another student</Link></p>
+  const search = query.trim().toLowerCase()
+  const matches = data.roster.filter(s => [s.name, s.roll_number, s.classes?.class_name]
+    .some(field => field?.toLowerCase().includes(search)))
+    .sort((a,b) => a.name.localeCompare(b.name))
+  return <section className={styles.section}>
+    <h2>Find a student</h2>
+    <label className={styles.search}>Name, roll number or class
+      <input className="input" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search students" />
+    </label>
+    <Table key={search} title="Student records" columns={['Student', 'Class']} rows={matches} rowKey={s => s.id}
+      empty={search ? 'No matches. Try a different name, roll number or class.' : 'No students are visible in this register.'}
+      cells={s => [studentLink(s), s.classes?.class_name ?? '—']} />
+  </section>
+}
+
 function Students({rows}: {rows: Data<'students'>}) {
   const [cutoffInput,setCutoff] = useState('75')
   const [filter,setFilter] = useState('below')
@@ -65,7 +92,7 @@ function Students({rows}: {rows: Data<'students'>}) {
       : 'The 75% target shows how many consecutive periods to attend to recover, or how many can be missed while staying at or above 75%.'}</p>
     <Table key={filter + cutoff} title={current.label} columns={['Student','Present / marked','Attendance','75% target','Absence streak','Last 14 days','Change vs overall']}
       rows={current.list} rowKey={r=>r.id} empty={filter==='all'?'No students are visible in this register.':'No students match this group.'}
-      cells={r=>[person(r.name,r.roll_number),r.present+' / '+r.total,percent(r.rate),
+      cells={r=>[studentLink(r),r.present+' / '+r.total,percent(r.rate),
         r.recovery ? (r.recovery.attend ? 'Attend next ' : 'Can miss ') + r.recovery.count : '—', r.streak,
         <span key="recent">{percent(r.recent)}<small>{r.recentPresent} / {r.recentTotal} marks</small></span>,
         r.drop === null ? '—' : (r.drop > 0 ? '−' : r.drop < 0 ? '+' : '') + Math.abs(r.drop).toFixed(1)+' pp']}/>
@@ -138,6 +165,7 @@ function Wheel({data}: {data:Data<'wheel'>}) {
 export function ReportContent({report}: {report:AnalyticsReport}) {
   switch(report.view) {
     case 'students': return <Students rows={report.data}/>
+    case 'student': return <Individual data={report.data}/>
     case 'patterns': return <Patterns data={report.data}/>
     case 'quality': return <Quality data={report.data}/>
     case 'wheel': return <Wheel data={report.data}/>

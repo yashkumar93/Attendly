@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { readAll } from '@/lib/supabase/read-all'
+import { studentAttendanceCsv, validStudentRange, type ReportMark, type ReportStudent } from '@/lib/student-attendance-csv'
+import type { Class } from '@/lib/types/database'
 import {
   createAttendanceSheet,
   createPivotAttendanceSheet,
@@ -13,8 +16,8 @@ import {
 
 /**
  * POST /api/export
- * Body: { date?, dateFrom?, dateTo?, classId?, periodId?, rangePeriodId?,
- *         format?: 'csv' | 'sheets' | 'sheets_bulk' }
+ * Body: { date?, dateFrom?, dateTo?, classId?, periodId?, rangePeriodId?, studentId?,
+ *         format?: 'csv' | 'student_csv' | 'sheets' | 'sheets_bulk' }
  *
  * Returns:
  *   - format=csv         → CSV file download
@@ -44,6 +47,55 @@ export async function POST(request: Request) {
 
     const body = await request.json()
     const { date, dateFrom, dateTo, classId, periodId, rangePeriodId, format = 'csv' } = body
+
+    if (format === 'student_csv') {
+      const { studentId } = body
+      if (!validStudentRange(dateFrom, dateTo)) {
+        return NextResponse.json({ error: 'Choose a valid start and end date in order.' }, { status: 400 })
+      }
+      if ([studentId, classId].some(id => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) {
+        return NextResponse.json({ error: 'Choose a valid class and student.' }, { status: 400 })
+      }
+
+      const [students, marks, classes] = await Promise.all([
+        readAll<ReportStudent>(() => {
+          const query = supabase.from('students').select('id, name, roll_number, class_id, status')
+            .order('id').limit(1000)
+          return studentId ? query.eq('id', studentId) : query
+        }),
+        readAll<ReportMark>(() => {
+          let query = supabase.from('attendance')
+            .select<string, ReportMark>('id, student_id, status, periods!inner(id, date, class_id, period_number, start_time)')
+            .gte('periods.date', dateFrom).lte('periods.date', dateTo)
+            .order('id').limit(1000)
+          if (classId) query = query.eq('periods.class_id', classId)
+          if (studentId) query = query.eq('student_id', studentId)
+          return query
+        }),
+        readAll<Pick<Class, 'id' | 'class_name'>>(() => supabase.from('classes')
+          .select('id, class_name').order('id').limit(1000)),
+      ])
+      if (!marks.length || !students.length) {
+        return NextResponse.json({ error: 'No attendance found. Try another date range or student.' }, { status: 404 })
+      }
+
+      const names = new Map(classes.map(c => [c.id, c.class_name]))
+      const { csv, studentCount } = studentAttendanceCsv(students, marks, names, classId)
+      const scope = studentId ? students[0].name : `${studentCount} students`
+      const { error } = await supabase.from('export_logs').insert({
+        scope_description: ['By student', scope, names.get(classId), `${dateFrom} to ${dateTo}`].filter(Boolean).join(' · '),
+        google_sheet_url: null,
+        exported_by: user.id,
+      })
+      if (error) console.warn('Could not insert student export log:', error.message)
+
+      const filename = `attendance-${studentId ? 'student-' + studentId : 'by-student'}-${dateFrom}-to-${dateTo}.csv`
+      return new NextResponse(csv, { headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Cache-Control': 'private, no-store',
+      } })
+    }
 
     // ── Bulk export: 7 session sub-sheets (1st Session to 7th Session) in date matrix format ──
     if (format === 'sheets_bulk') {

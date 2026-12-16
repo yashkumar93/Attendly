@@ -1,33 +1,41 @@
 import 'server-only'
+import { readAll } from '@/lib/supabase/read-all'
 
 import { createClient } from '@/lib/supabase/server'
-import { istDate, patternReport, qualityReport, studentReport, wheelReport } from '@/lib/attendance-analytics'
+import { istDate, patternReport, qualityReport, studentReport, wheelReport, type Slot, type RosterStudent } from '@/lib/attendance-analytics'
+import type { AttendanceRecord } from '@/lib/types/database'
 
-export type ReportName = 'students' | 'patterns' | 'quality' | 'wheel'
+export type ReportName = 'students' | 'student' | 'patterns' | 'quality' | 'wheel'
 
-type PageResult<T> = PromiseLike<{ data: T[] | null; error: {message: string} | null }>
-type OrderedPage<T> = PageResult<T> & { gt(column: 'id', cursor: number | string): PageResult<T> }
-
-// Reading by the last returned ID also works when the API caps responses
-// below the requested page size, or rows are deleted between reads.
-async function readAll<T extends {id: number | string}>(query: () => OrderedPage<T>) {
-  const rows: T[] = []
-  let cursor: number | string | undefined
-  while (true) {
-    const page = query()
-    const {data, error} = await (cursor === undefined ? page : page.gt('id', cursor))
-    if (error) throw new Error(error.message)
-    if (!data?.length) return rows
-    rows.push(...data)
-    cursor = data[data.length - 1].id
-  }
+type StudentEntry = RosterStudent & { classes: { class_name: string } | null }
+type StudentMark = Pick<AttendanceRecord, 'id' | 'status' | 'remark'> & {
+  periods: Slot & { subjects: { subject_name: string } | null }
 }
 
-export async function loadReport(view: ReportName) {
+export async function loadReport(view: ReportName, studentId?: number) {
   const db = await createClient()
   const now = Date.now()
   const students = () => readAll(() => db.from('students')
     .select('id,name,roll_number').order('id').limit(1000))
+  if (view === 'student') {
+    const roster = await readAll<StudentEntry>(() => {
+      const query = db.from('students')
+        .select<string, StudentEntry>('id,name,roll_number,classes(class_name)').order('id').limit(1000)
+      return studentId === undefined ? query : query.eq('id', studentId)
+    })
+    const student = studentId === undefined ? undefined : roster.find(s => s.id === studentId)
+    const records = student ? await readAll<StudentMark>(() => db.from('attendance')
+      .select<string, StudentMark>('id,status,remark,periods!inner(id,date,class_id,period_number,start_time,end_time,subjects(subject_name))')
+      .eq('student_id', student.id).lte('periods.date', istDate(now)).order('id').limit(1000)) : []
+    const marks = records.filter(({ periods, status }) =>
+      (status === 'Present' || status === 'Absent') &&
+      Date.parse(periods.date + 'T' + periods.start_time + '+05:30') <= now
+    ).map(({ id, status, remark, periods: p }) => ({
+      id, status, remark, date: p.date, slot: p.period_number,
+      start: p.start_time.slice(0, 5), end: p.end_time.slice(0, 5), subject: p.subjects?.subject_name,
+    })).sort((a, b) => b.date.localeCompare(a.date) || a.start.localeCompare(b.start) || a.id - b.id)
+    return { view, data: { roster, student, marks, requested: studentId !== undefined } } as const
+  }
   if (view === 'wheel') {
     const [roster, spins] = await Promise.all([students(), readAll(() => db.from('wheel_spins')
       .select('id,winner_student_id,outcome_tag,undone').eq('undone', false).order('id').limit(1000))])
