@@ -4,16 +4,22 @@ import Papa from 'papaparse'
 import { createClient } from '@/lib/supabase/server'
 import { readAll } from '@/lib/supabase/read-all'
 import { studentAttendanceCsv, validStudentRange, type ReportMark, type ReportStudent } from '@/lib/student-attendance-csv'
-import type { Class } from '@/lib/types/database'
+import type { Class, Period } from '@/lib/types/database'
 import {
-  createAttendanceSheet,
-  createPivotAttendanceSheet,
   createBulkSessionSheets,
   getSessionTitle,
   type AttendanceRow,
   type BulkSessionData,
   type BulkSessionStudent,
 } from '@/lib/google/sheets'
+
+type SessionMark = {
+  id: number
+  student_id: number
+  status: string
+  students: Pick<ReportStudent, 'id' | 'name' | 'roll_number'> | null
+  periods: Pick<Period, 'id' | 'date' | 'class_id' | 'period_number' | 'start_time' | 'end_time'>
+}
 
 /**
  * POST /api/export
@@ -22,7 +28,7 @@ import {
  *
  * Returns:
  *   - format=csv         → CSV file download
- *   - format=sheets      → JSON { url } with the Google Sheet URL (single tab)
+ *   - format=sheets      → JSON { url } with new session tabs in the bulk matrix layout
  *   - format=sheets_bulk → JSON { url, tabCount } — 7 session sub-sheets (1st Session to 7th Session) in date matrix format
  */
 export async function POST(request: Request) {
@@ -108,180 +114,120 @@ export async function POST(request: Request) {
       } })
     }
 
-    // ── Bulk export: 7 session sub-sheets (1st Session to 7th Session) in date matrix format ──
-    if (format === 'sheets_bulk') {
-      if (!date && !(dateFrom && dateTo)) {
-        return NextResponse.json(
-          { error: 'A date or date range is required for bulk period export.' },
-          { status: 400 }
-        )
+    if (format === 'sheets' || format === 'sheets_bulk') {
+      const bulk = format === 'sheets_bulk'
+      const { studentId } = body
+      const requestedPeriodId = bulk ? undefined : periodId || rangePeriodId
+      if ([requestedPeriodId, studentId, classId].some(id => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) {
+        return NextResponse.json({ error: 'Choose a valid class, period and student.' }, { status: 400 })
       }
 
-      // Generate continuous calendar dates for the selected date or range
+      let selectedPeriod: Pick<Period, 'id' | 'date' | 'class_id' | 'period_number' | 'start_time' | 'subject_id'> | undefined
+      if (requestedPeriodId) {
+        const { data, error } = await supabase.from('periods')
+          .select('id,date,class_id,period_number,start_time,subject_id').eq('id', requestedPeriodId).maybeSingle()
+        if (error) throw new Error(error.message)
+        if (!data) return NextResponse.json({ error: 'This period is unavailable. Choose another period.' }, { status: 404 })
+        selectedPeriod = data
+      }
+
+      const range = Boolean(dateFrom || dateTo)
+      const start = range ? dateFrom : selectedPeriod?.date ?? date
+      const end = range ? dateTo : start
+      if (!validStudentRange(start, end)) {
+        return NextResponse.json({ error: 'Choose a valid date or date range.' }, { status: 400 })
+      }
+      const first = Date.parse(start)
+      const last = Date.parse(end)
+      if ((last - first) / 86400000 + 3 > 18278) {
+        return NextResponse.json({ error: 'Choose a shorter date range for Google Sheets.' }, { status: 400 })
+      }
       const dates: string[] = []
-      if (dateFrom && dateTo) {
-        const cur = new Date(dateFrom + 'T00:00:00')
-        const end = new Date(dateTo + 'T00:00:00')
-        while (cur <= end) {
-          const y = cur.getFullYear()
-          const m = String(cur.getMonth() + 1).padStart(2, '0')
-          const d = String(cur.getDate()).padStart(2, '0')
-          dates.push(`${y}-${m}-${d}`)
-          cur.setDate(cur.getDate() + 1)
-        }
-      } else if (date) {
-        dates.push(date)
-      }
+      for (let day = first; day <= last; day += 86400000) dates.push(new Date(day).toISOString().slice(0, 10))
 
-      // Query active students for roster
-      let studentQuery = supabase
-        .from('students')
-        .select('id, name, roll_number, class_id, status')
-        .eq('status', 'active')
-
-      if (classId) {
-        studentQuery = studentQuery.eq('class_id', classId)
-      }
-
-      const { data: dbStudents } = await studentQuery
-
-      let sortedStudents: BulkSessionStudent[] = (dbStudents || [])
-        .map((s: any) => ({
-          id: s.id,
-          name: s.name,
-          rollNumber: s.roll_number,
-        }))
-        .sort((a, b) => {
-          const numA = parseInt(String(a.rollNumber).replace(/\D/g, ''), 10)
-          const numB = parseInt(String(b.rollNumber).replace(/\D/g, ''), 10)
-          if (!isNaN(numA) && !isNaN(numB) && numA !== numB) {
-            return numA - numB
+      const exportClass = classId || (!range ? selectedPeriod?.class_id : undefined)
+      const [roster, records] = await Promise.all([
+        readAll<Pick<ReportStudent, 'id' | 'roll_number' | 'name'>>(() => {
+          let query = supabase.from('students').select('id,name,roll_number').order('id').limit(1000)
+          query = studentId ? query.eq('id', studentId) : query.eq('status', 'active')
+          return exportClass ? query.eq('class_id', exportClass) : query
+        }),
+        readAll<SessionMark>(() => {
+          let query = supabase.from('attendance')
+            .select<string, SessionMark>('id,student_id,status,students(id,name,roll_number),periods!inner(id,date,class_id,period_number,start_time,end_time)')
+            .gte('periods.date', start).lte('periods.date', end).order('id').limit(1000)
+          if (studentId) query = query.eq('student_id', studentId)
+          if (exportClass) query = query.eq('periods.class_id', exportClass)
+          if (selectedPeriod && !range) query = query.eq('period_id', selectedPeriod.id)
+          if (selectedPeriod && range) {
+            query = query.eq('periods.start_time', selectedPeriod.start_time)
+            query = selectedPeriod.period_number == null ? query.is('periods.period_number', null) :
+              query.eq('periods.period_number', selectedPeriod.period_number)
+            if (selectedPeriod.subject_id) query = query.eq('periods.subject_id', selectedPeriod.subject_id)
           }
-          return String(a.rollNumber).localeCompare(String(b.rollNumber))
-        })
+          return query
+        }),
+      ])
 
-      // Fetch all attendance for the date/range
-      let bulkQuery = supabase
-        .from('attendance')
-        .select(`
-          status, marked_at, remark, marked_by, student_id,
-          students(id, name, roll_number),
-          periods!inner(
-            id, date, start_time, end_time, period_type, period_number, class_id,
-            classes(class_name),
-            subjects(subject_name)
-          )
-        `)
+      const students = new Map<number, BulkSessionStudent>()
+      for (const student of [...roster, ...records.flatMap(record => record.students ? [record.students] : [])]) {
+        students.set(student.id, { id: student.id, name: student.name, rollNumber: student.roll_number })
+      }
+      if ((!students.size && !holidays.size) || (studentId && !students.has(studentId))) {
+        return NextResponse.json({ error: 'No students found for the selected scope.' }, { status: 404 })
+      }
+      const sortedStudents = Array.from(students.values()).sort((a, b) =>
+        a.rollNumber.localeCompare(b.rollNumber, 'en', { numeric: true }))
+      const scope = start === end ? start : start + ' to ' + end
+      const exportId = crypto.randomUUID().slice(0, 8)
 
-      if (dateFrom && dateTo) {
-        bulkQuery = bulkQuery.gte('periods.date', dateFrom).lte('periods.date', dateTo)
+      const sessions = new Map<string, BulkSessionData>()
+      const sessionFor = (label: string, periodNumber: number) => {
+        let session = sessions.get(label)
+        if (!session) {
+          session = {
+            sessionTitle: bulk ? label : `${label} · ${scope} · ${exportId}`,
+            periodNumber, dates, students: sortedStudents, attendanceMap: new Map(), holidays,
+          }
+          sessions.set(label, session)
+        }
+        return session
+      }
+      const selectedLabel = selectedPeriod && (selectedPeriod.period_number
+        ? getSessionTitle(selectedPeriod.period_number)
+        : 'Session ' + selectedPeriod.start_time.slice(0, 5).replace(':', 'h'))
+      if (selectedPeriod && selectedLabel) {
+        sessionFor(selectedLabel, selectedPeriod.period_number ?? 0)
       } else {
-        bulkQuery = bulkQuery.eq('periods.date', date)
+        for (let number = 1; number <= 7; number++) sessionFor(getSessionTitle(number), number)
       }
 
-      if (classId) {
-        bulkQuery = bulkQuery.eq('periods.class_id', classId)
-      }
-
-      const { data: records, error } = await bulkQuery
-
-      if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 })
-      }
-
-      // Fallback roster from attendance records if student table query was empty
-      if (sortedStudents.length === 0 && records && records.length > 0) {
-        const studentMap = new Map<number, BulkSessionStudent>()
-        for (const r of records as any[]) {
-          const s = r.students
-          if (s && !studentMap.has(s.id)) {
-            studentMap.set(s.id, {
-              id: s.id,
-              name: s.name,
-              rollNumber: s.roll_number,
-            })
-          }
+      for (const { periods: period, student_id, status } of records) {
+        const number = period.period_number ?? 0
+        if (bulk && (number < 1 || number > 7)) continue
+        const label = selectedLabel || (number
+          ? getSessionTitle(number)
+          : 'Session ' + period.start_time.slice(0, 5).replace(':', 'h'))
+        const session = sessionFor(label, number)
+        let marks = session.attendanceMap.get(student_id)
+        if (!marks) {
+          marks = new Map()
+          session.attendanceMap.set(student_id, marks)
         }
-        sortedStudents = Array.from(studentMap.values()).sort((a, b) => {
-          const numA = parseInt(String(a.rollNumber).replace(/\D/g, ''), 10)
-          const numB = parseInt(String(b.rollNumber).replace(/\D/g, ''), 10)
-          if (!isNaN(numA) && !isNaN(numB) && numA !== numB) {
-            return numA - numB
-          }
-          return String(a.rollNumber).localeCompare(String(b.rollNumber))
-        })
+        marks.set(period.date, status)
       }
 
-      if (sortedStudents.length === 0 && holidays.size === 0) {
-        return NextResponse.json(
-          { error: 'No students found for the selected scope.' },
-          { status: 404 }
-        )
-      }
-
-      // Build status lookup: periodNumber (1..7) -> studentId -> date -> 'Present' | 'Absent'
-      const periodAttendanceMap = new Map<number, Map<number, Map<string, string>>>()
-      for (let p = 1; p <= 7; p++) {
-        periodAttendanceMap.set(p, new Map())
-      }
-
-      for (const r of (records || []) as any[]) {
-        const periodNum = r.periods?.period_number
-        if (!periodNum || periodNum < 1 || periodNum > 7) continue
-        const studentId = r.student_id || r.students?.id
-        const pDate = r.periods?.date
-        const status = r.status
-
-        let studentMap = periodAttendanceMap.get(periodNum)!.get(studentId)
-        if (!studentMap) {
-          studentMap = new Map<string, string>()
-          periodAttendanceMap.get(periodNum)!.set(studentId, studentMap)
-        }
-        studentMap.set(pDate, status)
-      }
-
-      // Create 7 session structures: 1st Session, 2nd Session, ... 7th Session
-      const sessions: BulkSessionData[] = []
-      for (let p = 1; p <= 7; p++) {
-        sessions.push({
-          sessionTitle: getSessionTitle(p),
-          periodNumber: p,
-          dates,
-          students: sortedStudents,
-          attendanceMap: periodAttendanceMap.get(p)!,
-          holidays,
-        })
-      }
-
-      let sheetUrl: string
-      try {
-        sheetUrl = await createBulkSessionSheets(sessions)
-      } catch (sheetsErr: any) {
-        console.error('Bulk Google Sheets error:', sheetsErr)
-        return NextResponse.json(
-          { error: `Bulk export failed: ${sheetsErr.message}` },
-          { status: 500 }
-        )
-      }
-
-      // Log the export
-      const scopeLabel = dateFrom && dateTo
-        ? `${dateFrom} to ${dateTo}`
-        : date
-      const scopeDesc = `${scopeLabel} – 7 Sessions Bulk Export (${dates.length} days, ${sortedStudents.length} students)`
-      const { error: logErr } = await supabase.from('export_logs').insert({
-        scope_description: scopeDesc,
-        google_sheet_url: sheetUrl,
+      const tabs = Array.from(sessions.values())
+      const url = await createBulkSessionSheets(tabs, { createNewTabs: !bulk })
+      const { error } = await supabase.from('export_logs').insert({
+        scope_description: [scope, selectedLabel || `${tabs.length} session tabs`, studentId ? students.get(studentId)?.name : undefined]
+          .filter(Boolean).join(' · '),
+        google_sheet_url: url,
         exported_by: user.id,
-      } as any)
-      if (logErr) {
-        console.warn('Could not insert bulk export log:', logErr.message)
-      }
-
-      return NextResponse.json({ url: sheetUrl, tabCount: sessions.length })
+      })
+      if (error) console.warn('Could not insert Google Sheets export log:', error.message)
+      return NextResponse.json({ url, tabCount: tabs.length })
     }
-
-    // ── Standard single export (csv / sheets) ───────────────────────────────
 
     // If a representative period slot is selected (rangePeriodId), resolve its details once
     let refPeriodData: any = null
@@ -396,11 +342,6 @@ export async function POST(request: Request) {
     }
     const scopeDesc = scopeParts.join(', ') || 'All records'
 
-    // Tab title: If date range + specific period, name like: "2026-09-01 to 2026-09-30 (P1)"
-    const sheetTitle = isPivot && refPeriodData
-      ? `${dateFrom} to ${dateTo} (P${refPeriodData.period_number})`
-      : `Attendance – ${scopeDesc}`
-
     if (!isPivot) {
       for (const [date, label] of holidays) rows.push({
         date, status: 'Holiday', remark: label === 'Holiday' ? '' : label.slice('Holiday · '.length),
@@ -410,35 +351,6 @@ export async function POST(request: Request) {
     }
 
     // ── Google Sheets export ───────────────────────────────────────────────
-    if (format === 'sheets') {
-      let sheetUrl: string
-      try {
-        if (isPivot) {
-          sheetUrl = await createPivotAttendanceSheet(sheetTitle, rows, holidays)
-        } else {
-          sheetUrl = await createAttendanceSheet(sheetTitle, rows)
-        }
-      } catch (sheetsErr: any) {
-        console.error('Google Sheets error:', sheetsErr)
-        return NextResponse.json(
-          { error: `Google Sheets export failed: ${sheetsErr.message}` },
-          { status: 500 }
-        )
-      }
-
-      // Log the export
-      const { error: logErr } = await supabase.from('export_logs').insert({
-        scope_description: scopeDesc,
-        google_sheet_url: sheetUrl,
-        exported_by: user.id,
-      } as any)
-      if (logErr) {
-        console.warn('Could not insert Google Sheets export log:', logErr.message)
-      }
-
-      return NextResponse.json({ url: sheetUrl })
-    }
-
     // ── CSV export (default) ───────────────────────────────────────────────
     if (isPivot) {
       // Build pivot CSV: rows = students, columns = dates

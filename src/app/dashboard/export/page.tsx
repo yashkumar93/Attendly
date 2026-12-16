@@ -104,7 +104,7 @@ export default function ExportPage() {
       body.dateFrom = dateFrom
       body.dateTo = dateTo
       if (byStudent) {
-        body.format = 'student_csv'
+        if (format === 'csv') body.format = 'student_csv'
         if (studentId) body.studentId = studentId
       } else if (periodId) body.rangePeriodId = periodId
     }
@@ -391,17 +391,17 @@ export default function ExportPage() {
           </div>
 
           {/* Export buttons */}
-          <div className={byStudent ? 'flex flex-col items-start gap-3 sm:gap-5' : 'flex flex-wrap gap-3 pt-2'}>
+          <div className="flex flex-wrap items-start gap-3 pt-2">
             {byStudent && (
-              <p className="order-last sm:order-first text-sm text-muted max-w-prose">
-                Each row shows one student’s marks, totals and attendance percentage. Unmarked periods don’t count.
+              <p className="w-full text-sm text-muted">
+                The CSV includes attendance totals and percentages for each student.
               </p>
             )}
             {/* Primary Action Blue CTA for Google Sheets */}
-            {!byStudent && <button
+            <button
               id="export-sheets-btn"
               onClick={handleSheets}
-              disabled={isLoading}
+              disabled={isLoading || (byStudent && !Array.isArray(roster))}
               className="btn btn-primary btn-lg"
             >
               {loading === 'sheets' ? (
@@ -420,7 +420,7 @@ export default function ExportPage() {
                   Export to Google Sheets
                 </>
               )}
-            </button>}
+            </button>
 
             {/* Bulk export: one sub-sheet per period per date */}
             {(!byStudent && !periodId) && (
@@ -454,7 +454,7 @@ export default function ExportPage() {
               id="export-csv-btn"
               onClick={handleCSV}
               disabled={isLoading || (byStudent && !Array.isArray(roster))}
-              className={byStudent ? 'btn btn-primary btn-lg w-full sm:w-auto' : 'btn btn-secondary btn-lg'}
+              className="btn btn-secondary btn-lg"
             >
               {loading === 'csv' ? (
                 <>
@@ -488,14 +488,14 @@ export default function ExportPage() {
           )}
 
           {/* Info callout */}
-          {!byStudent && <div className="rounded-lg border border-hairline bg-surface-soft p-4 text-xs text-muted leading-relaxed flex items-start gap-2.5">
+          <div className="rounded-lg border border-hairline bg-surface-soft p-4 text-xs text-muted leading-relaxed flex items-start gap-2.5">
             <svg className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
             </svg>
             <div>
-              <strong className="text-ink">Google Sheets export</strong> publishes an organized spreadsheet with styled columns, student rosters, and color-coded status highlights shared with the authenticated Google service account.
+              <strong className="text-ink">Google Sheets export</strong> creates new session tabs with students down the rows, dates across the columns, and color-coded attendance.
             </div>
-          </div>}
+          </div>
         </div>
       </div>
 

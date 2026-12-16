@@ -564,8 +564,10 @@ export function getSessionTitle(periodNumber: number): string {
  *   Row 3+: Student rows with Present (green pill) / Absent (red pill)
  */
 export async function createBulkSessionSheets(
-  sessions: BulkSessionData[]
+  sessions: BulkSessionData[],
+  options?: { createNewTabs: boolean },
 ): Promise<string> {
+  const createNewTabs = options?.createNewTabs === true
   const { sheets, drive } = getGoogleClients()
   const shareEmail = process.env.GOOGLE_SHEETS_SHARE_EMAIL
   const masterSpreadsheetEnv = process.env.GOOGLE_SPREADSHEET_ID
@@ -590,11 +592,18 @@ export async function createBulkSessionSheets(
   }
 
   const existingSheets = meta.data.sheets || []
-  const existingSheetMap = new Map<string, { sheetId: number; merges?: any[] }>()
+  const existingSheetMap = new Map<string, {
+    sheetId: number
+    rowCount?: number
+    columnCount?: number
+    merges?: any[]
+  }>()
   for (const s of existingSheets) {
     if (s.properties?.title && s.properties?.sheetId != null) {
       existingSheetMap.set(s.properties.title, {
         sheetId: s.properties.sheetId,
+        rowCount: s.properties.gridProperties?.rowCount ?? undefined,
+        columnCount: s.properties.gridProperties?.columnCount ?? undefined,
         merges: s.merges || undefined,
       })
     }
@@ -602,18 +611,23 @@ export async function createBulkSessionSheets(
 
   // 1. Ensure all session sheets exist
   for (const s of sessions) {
-    if (!existingSheetMap.has(s.sessionTitle)) {
+    if (createNewTabs || !existingSheetMap.has(s.sessionTitle)) {
       try {
         const addRes = await sheets.spreadsheets.batchUpdate({
           spreadsheetId,
           requestBody: {
-            requests: [{ addSheet: { properties: { title: s.sessionTitle } } }],
+            requests: [{ addSheet: { properties: {
+              title: s.sessionTitle,
+              gridProperties: {
+                rowCount: Math.max(s.students.length + 2, 3),
+                columnCount: Math.max(s.dates.length + 2, 3),
+              },
+            } } }],
           },
         })
         const newSheetId = addRes.data.replies?.[0]?.addSheet?.properties?.sheetId
-        if (newSheetId != null) {
-          existingSheetMap.set(s.sessionTitle, { sheetId: newSheetId })
-        }
+        if (newSheetId == null) throw new Error('Google Sheets did not return a tab ID.')
+        existingSheetMap.set(s.sessionTitle, { sheetId: newSheetId })
       } catch (err) {
         throw new Error(`Failed to create session tab "${s.sessionTitle}": ${googleErrMsg(err)}`)
       }
@@ -622,7 +636,7 @@ export async function createBulkSessionSheets(
 
   // Delete untouched default 'Sheet1' if present
   if (
-    existingSheets.length === 1 &&
+    !createNewTabs && existingSheets.length === 1 &&
     existingSheets[0].properties?.title === 'Sheet1' &&
     existingSheets[0].properties?.sheetId !== undefined
   ) {
@@ -673,12 +687,24 @@ export async function createBulkSessionSheets(
     const totalRows = Math.max(3, 2 + dataRows.length)
 
     // Clear any previous values on this sheet tab
-    try {
+    if (!createNewTabs) {
+      const rowCount = Math.max(sheetInfo.rowCount ?? 0, totalRows)
+      const columnCount = Math.max(sheetInfo.columnCount ?? 0, totalCols)
+      if ((sheetInfo.rowCount && rowCount > sheetInfo.rowCount) ||
+          (sheetInfo.columnCount && columnCount > sheetInfo.columnCount)) {
+        await sheets.spreadsheets.batchUpdate({
+          spreadsheetId,
+          requestBody: { requests: [{ updateSheetProperties: {
+            properties: { sheetId, gridProperties: { rowCount, columnCount } },
+            fields: 'gridProperties.rowCount,gridProperties.columnCount',
+          } }] },
+        })
+      }
       await sheets.spreadsheets.values.clear({
         spreadsheetId,
-        range: `'${session.sessionTitle}'!A1:ZZ1000`,
+        range: `'${session.sessionTitle}'`,
       })
-    } catch { /* ignore */ }
+    }
 
     // Write grid values
     try {
@@ -703,10 +729,10 @@ export async function createBulkSessionSheets(
       updateSheetProperties: {
         properties: {
           sheetId,
-          index: i,
+          ...(createNewTabs ? {} : { index: i }),
           gridProperties: { frozenRowCount: 2, frozenColumnCount: 2 },
         },
-        fields: 'index,gridProperties.frozenRowCount,gridProperties.frozenColumnCount',
+        fields: (createNewTabs ? '' : 'index,') + 'gridProperties.frozenRowCount,gridProperties.frozenColumnCount',
       },
     })
 
